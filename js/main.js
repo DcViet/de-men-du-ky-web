@@ -132,6 +132,7 @@ class Game {
         else if (this.hud.dialogueActive()) this.hud.advance();
         else this.interactNearest();
       } else if (e.code === 'Escape') this.hud.closePanel();
+      else if (e.code === 'KeyM') { if (this.hud.currentTab === 'map') this.hud.closePanel(); else this.hud.openPanel('map'); }
       else if (e.code === 'KeyJ') this.useSkill('kick');
       else if (e.code === 'Space') { e.preventDefault(); this.useSkill('dash'); }
       else if (e.code === 'KeyK') this.useSkill('chirp');

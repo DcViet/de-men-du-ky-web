@@ -20,6 +20,7 @@ export class Hud {
     this._nav();
     this._joystick();
     this._skills();
+    $('mini-map').onclick = $('mini-open').onclick = () => this.openPanel('map');
     $('prompt-go').onclick = () => game.interactNearest();
     $('dialogue').onclick = () => this.advance();
     $('panel-close').onclick = () => this.closePanel();
@@ -104,7 +105,9 @@ export class Hud {
 
   frame(cooldowns, maxes) {
     const block = this.blocking();
-    for (const id of ['joy', 'skills']) $(id).style.visibility = block ? 'hidden' : 'visible';
+    for (const id of ['joy', 'skills', 'mini']) $(id).style.visibility = block ? 'hidden' : 'visible';
+    if (!block) this._drawMap($('mini-map'), true);
+    else if (this.currentTab === 'map' && $('map')) this._drawMap($('map'));
     if (block && (this.stick.x || this.stick.y)) this.releaseStick();
     for (const skill in this.skillButtons) this.skillButtons[skill].style.setProperty('--cd', (cooldowns[skill] / maxes[skill]).toFixed(3));
   }
@@ -208,7 +211,7 @@ export class Hud {
     let html = '';
     switch (this.currentTab) {
       case 'map':
-        body.innerHTML = `<div class="note">${Data.TRAN_NAME} · đã khám phá ${s.discovered.length}/${Object.keys(Data.LOCATIONS).length} địa điểm</div><canvas id="map" width="1480" height="760"></canvas>`;
+        body.innerHTML = `<div class="note">${Data.TRAN_NAME} · đã khám phá ${s.discovered.length}/${Object.keys(Data.LOCATIONS).length} địa điểm</div><canvas id="map" width="1480" height="1057"></canvas><div class="note">Mũi tên vàng là Mèn, đầu nhọn chỉ hướng đang đi. Phía trên bản đồ là phía xa trên màn hình.</div>`;
         this._drawMap($('map'));
         return;
       case 'quests': {
@@ -267,8 +270,10 @@ export class Hud {
     for (const b of body.querySelectorAll('[data-buy]')) b.onclick = () => s.buy(b.dataset.buy);
   }
 
-  _drawMap(canvas) {
+  // mini: bản thu nhỏ ở góc màn hình, không ghi tên địa điểm.
+  _drawMap(canvas, mini = false) {
     const c = canvas.getContext('2d'), W = canvas.width, H = canvas.height, w = Data.WORLD, s = this.state;
+    const k = W / 1480 * (mini ? 2.6 : 1);
     const at = (p) => [(p[0] + w.x) / (w.x * 2) * W, (p[1] + w.z) / (w.z * 2) * H];
     c.fillStyle = '#7fae55';
     c.fillRect(0, 0, W, H);
@@ -279,7 +284,7 @@ export class Hud {
     c.arc(...at(Data.POND), 8.2 / (w.x * 2) * W, 0, 7);
     c.fill();
     c.strokeStyle = '#dcc48f';
-    c.lineWidth = 14;
+    c.lineWidth = 14 * k;
     c.lineCap = 'round';
     const line = (a, b) => { c.beginPath(); c.moveTo(...at(a)); c.lineTo(...at(b)); c.stroke(); };
     line([-26, -6.5], [26, -6.5]);
@@ -292,11 +297,12 @@ export class Hud {
       const [x, y] = at(loc.pos);
       c.fillStyle = known ? '#c0392b' : '#555';
       c.beginPath();
-      c.arc(x, y, 20, 0, 7);
+      c.arc(x, y, 20 * k, 0, 7);
       c.fill();
-      c.lineWidth = 4;
+      c.lineWidth = 4 * k;
       c.strokeStyle = '#fff';
       c.stroke();
+      if (mini) continue;
       c.fillStyle = '#fff';
       c.strokeStyle = '#2a1708';
       c.lineWidth = 6;
@@ -306,19 +312,31 @@ export class Hud {
     }
     const [gx, gy] = at(Data.GATE);
     c.fillStyle = s.badges.length ? '#7fd05a' : '#7a1f1a';
-    c.fillRect(gx - 12, gy - 30, 16, 60);
+    c.fillRect(gx - 12 * k, gy - 30 * k, 16 * k, 60 * k);
     const [px, py] = at(this.game.playerPos());
-    c.fillStyle = '#ffd23a';
+    // Mũi tên chỉ hướng Mèn đang quay mặt
+    const p = this.game.player, r = 26 * k;
+    c.save();
+    c.translate(px, py);
+    c.rotate(Math.atan2(p.fz, p.fx));
     c.beginPath();
-    c.arc(px, py, 15, 0, 7);
+    c.moveTo(r * 1.25, 0);
+    c.lineTo(-r * 0.8, r * 0.8);
+    c.lineTo(-r * 0.35, 0);
+    c.lineTo(-r * 0.8, -r * 0.8);
+    c.closePath();
+    c.fillStyle = '#ffd23a';
     c.fill();
-    c.lineWidth = 4;
+    c.lineWidth = 5 * k;
+    c.lineJoin = 'round';
     c.strokeStyle = '#3a2410';
     c.stroke();
+    c.restore();
+    if (mini) return;
     c.fillStyle = '#ffe2a0';
     c.strokeStyle = '#2a1708';
     c.lineWidth = 6;
-    c.strokeText('Mèn', px, py - 24);
-    c.fillText('Mèn', px, py - 24);
+    c.strokeText('Mèn', px, py - 38);
+    c.fillText('Mèn', px, py - 38);
   }
 }

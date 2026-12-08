@@ -10,6 +10,7 @@ Dế Mèn vào vai "trạng": dạo làng, giúp dân, chơi mini-game, gom ba t
 |---|---|---|
 | Đi | WASD / mũi tên | Joystick góc trái dưới |
 | Tương tác, qua lời thoại | E / Enter | Nút "Tương tác", chạm khung thoại |
+| Mở, đóng bản đồ | M | Chạm bản đồ nhỏ góc phải trên |
 | Đạp (vỡ chum lấy xu) | J | Nút Đạp |
 | Nhảy lướt | Space | Nút Nhảy |
 | Gáy (soi giọt sương giấu) | K | Nút Gáy |
