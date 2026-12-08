@@ -95,10 +95,45 @@ export async function run(game) {
     steps(20);
     check(game.player.z > -11.5, 'không xuyên qua tường đình');
 
-    for (const loc of Object.values(Data.LOCATIONS)) { game.teleport(loc.pos[0], loc.pos[1] + 3); steps(); }
+    for (const loc of Object.values(Data.LOCATIONS)) { game.teleport(loc.pos[0], loc.pos[1] + 3); steps(); skip(); }
     check(s.discovered.length === Object.keys(Data.LOCATIONS).length, 'khám phá đủ mọi địa điểm');
     game.interact('chest'); skip();
     check(s.collected.includes('ruong'), 'mở rương bí mật');
+
+    // Vùng hoang và chiến đấu
+    check(game.combat.enemies.length > 30 && s.questState('bai_co') === 'active', 'vùng hoang có quái, nhận việc dẹp bãi cỏ');
+    skip();
+    game.teleport(4, 33); steps(2);
+    check(Math.abs(game.player.z - 33) < 0.1, 'đi được qua cổng nam');
+    game.teleport(60, -10); steps(2);
+    check(game.player.x <= 42.01, 'không đi lọt ra ngoài ranh giới làng');
+    const foe = game.combat.enemies.find((e) => e.type === 'bo_xit');
+    game.teleport(foe.x, foe.z - 1.8); steps(2);
+    check(foe.state !== 'idle', 'quái phát hiện Mèn');
+    check(game.hp === game.maxHp() && game.maxHp() > 102, 'lên cấp thì máu tối đa tăng và hồi đầy');
+    const hpBefore = game.hp;
+    for (let i = 0; i < 240 && game.hp === hpBefore; i++) { steps(1); skip(); }
+    check(game.hp < hpBefore, 'quái đánh trúng, Mèn mất máu');
+    game.cooldown.chirp = 0;
+    game.useSkill('chirp');
+    check(foe.stun > 0 && foe.hp < foe.def.hp, 'chiêu Gáy gây sát thương và làm choáng');
+    const xp0 = s.xp + s.level * 1000, kills0 = s.totalKills();
+    for (let i = 0; i < 40 && foe.state !== 'dead'; i++) { game.cooldown.kick = 0; game.useSkill('kick'); steps(1); }
+    skip();
+    check(foe.state === 'dead' && s.totalKills() === kills0 + 1 && s.xp + s.level * 1000 > xp0, 'đạp hạ quái, được kinh nghiệm');
+    game.safeUntil = 0;
+    game.hurt(99999); skip();
+    check(Math.hypot(game.player.x - Data.START[0], game.player.z - Data.START[1]) < 1 && game.hp === game.maxHp(), 'hết máu thì về sân đình, hồi đầy');
+    for (const e of game.combat.enemies.filter((e) => !e.def.boss && e.state !== 'dead').slice(0, 8)) game.combat.damage(e, 9999);
+    skip();
+    check(s.questState('bai_co') === 'done' && s.questState('nhen_chua') === 'active', 'hạ đủ quái, mở việc Nhện Chúa');
+    const boss = game.combat.enemies.find((e) => e.def.boss);
+    game.teleport(boss.x, boss.z - 5);
+    game.combat.damage(boss, 250); steps(2);
+    check(game.combat.enemies.some((e) => e.temp) && game.combat.activeBoss() === boss, 'Nhện Chúa dưới nửa máu thì gọi nhện con');
+    game.combat.damage(boss, 9999); skip();
+    check(s.questState('nhen_chua') === 'done' && s.count('to_nhen') === 1 && s.achievements.includes('dung_si'), 'hạ Nhện Chúa, nhận thưởng');
+    game.teleport(0, 3);
 
     s.addCoins(200);
     check(s.buy('non_la') && s.costume === 'non_la', 'mua và đội nón lá');
@@ -112,7 +147,7 @@ export async function run(game) {
     s.fromObject({});
     check(s.level === 1 && !s.badges.length, 'xoá tiến trình');
     s.fromObject(saved);
-    check(s.badges.includes(Data.BADGE_ID) && s.count('suong') === 5 && s.costume === 'non_la', 'nạp lại tiến trình đã lưu');
+    check(s.badges.includes(Data.BADGE_ID) && s.count('suong') === 5 && s.costume === 'non_la' && s.kills.nhen_chua === 1, 'nạp lại tiến trình đã lưu');
   } catch (e) {
     results.push('FAIL lỗi khi chạy: ' + (e.stack || e));
   }

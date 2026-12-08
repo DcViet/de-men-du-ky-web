@@ -21,6 +21,10 @@ Thả tệp `.glb` vào thư mục này, đặt tên theo bảng dưới, là ga
 | `quan.glb` | Quan Bọ Ngựa | cao 2,3 (game nhân thêm 1,5) |
 | `de_choat.glb` | Dế Choắt | cao 1,4 (game nhân 0,75) |
 | `linh_gac.glb` | Hai lính gác cổng phủ | cao 2,1 |
+| `bo_xit.glb` | Quái Bọ Xít | cao 1,0 |
+| `nhen.glb` | Quái Nhện Rừng | cao 1,3 |
+| `ong.glb` | Quái Ong Đất | cao 1,6 |
+| `nhen_chua.glb` | Trùm Nhện Chúa | cao 1,3 (game nhân 2,6) |
 | `dinh.glb` | Đình làng | ngang 16 |
 | `phu.glb` | Nhà chính Phủ Trấn (tường rào giữ nguyên) | ngang 13 |
 | `truong.glb` | Trường làng | ngang 9,6 |

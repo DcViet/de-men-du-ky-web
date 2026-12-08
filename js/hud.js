@@ -99,7 +99,8 @@ export class Hud {
     $('xp-fill').style.width = (s.xp / s.xpNeeded() * 100) + '%';
     $('stats').innerHTML = `<span>Xu <b>${s.coins}</b></span><span>Ấn <b>${s.badges.length}/1</b></span><span>Khám phá <b>${s.discovered.length}/${Object.keys(Data.LOCATIONS).length}</b></span>`;
     const tracked = s.trackedQuest();
-    $('tracker').textContent = tracked ? 'Nhiệm vụ: ' + Data.QUESTS[tracked].goal : 'Đi dạo quanh làng, tìm việc mới.';
+    const progress = tracked === 'bai_co' ? ` (${Math.min(Data.HUNT_GOAL, s.totalKills())}/${Data.HUNT_GOAL})` : '';
+    $('tracker').textContent = tracked ? 'Nhiệm vụ: ' + Data.QUESTS[tracked].goal + progress : s.badges.length ? 'Việc làng đã xong. Ra cổng nam khám phá Bãi Cỏ Hoang.' : 'Đi dạo quanh làng, tìm việc mới.';
     if (this.currentTab && !$('panel').classList.contains('hidden')) this.fillPanel();
   }
 
@@ -110,6 +111,23 @@ export class Hud {
     else if (this.currentTab === 'map' && $('map')) this._drawMap($('map'));
     if (block && (this.stick.x || this.stick.y)) this.releaseStick();
     for (const skill in this.skillButtons) this.skillButtons[skill].style.setProperty('--cd', (cooldowns[skill] / maxes[skill]).toFixed(3));
+  }
+
+  vitals(hp, max, boss) {
+    $('hp-fill').style.width = Math.max(0, hp / max * 100) + '%';
+    $('hp-text').textContent = Math.max(0, Math.ceil(hp)) + '/' + max;
+    $('boss').classList.toggle('hidden', !boss);
+    if (boss) {
+      $('boss-name').textContent = boss.def.name;
+      $('boss-fill').style.width = Math.max(0, boss.hp / boss.def.hp * 100) + '%';
+    }
+  }
+
+  flashHurt() {
+    const el = $('hurt');
+    el.classList.remove('on');
+    void el.offsetWidth;
+    el.classList.add('on');
   }
 
   showPrompt(title, hint) {
@@ -129,9 +147,9 @@ export class Hud {
     setTimeout(() => t.remove(), 3200);
   }
 
-  floatText(x, y, text) {
+  floatText(x, y, text, kind = '') {
     const f = document.createElement('div');
-    f.className = 'floater';
+    f.className = 'floater ' + kind;
     f.textContent = text;
     f.style.left = x + 'px';
     f.style.top = y + 'px';
@@ -211,7 +229,7 @@ export class Hud {
     let html = '';
     switch (this.currentTab) {
       case 'map':
-        body.innerHTML = `<div class="note">${Data.TRAN_NAME} · đã khám phá ${s.discovered.length}/${Object.keys(Data.LOCATIONS).length} địa điểm</div><canvas id="map" width="1480" height="1057"></canvas><div class="note">Mũi tên vàng là Mèn, đầu nhọn chỉ hướng đang đi. Phía trên bản đồ là phía xa trên màn hình.</div>`;
+        body.innerHTML = `<div class="note">${Data.TRAN_NAME} · đã khám phá ${s.discovered.length}/${Object.keys(Data.LOCATIONS).length} địa điểm</div><canvas id="map" width="1560" height="1110"></canvas><div class="note">Mũi tên vàng là Mèn, đầu nhọn chỉ hướng đang đi. Phía trên bản đồ là phía xa trên màn hình. Chấm tím là các khu ngoài Bãi Cỏ Hoang, ra bằng cổng nam.</div>`;
         this._drawMap($('map'));
         return;
       case 'quests': {
@@ -232,7 +250,7 @@ export class Hud {
         html += '<h3>Huy hiệu các Trấn</h3>';
         html += `<div class="row ${has ? '' : 'done'}"><div><b>${has ? '★' : '☆'} ${Data.BADGE_NAME}</b><small>${has ? 'Thắng Quan Bọ Ngựa' : 'Chưa có'}</small></div></div>`;
         html += `<div class="row done"><div><b>☆ Ấn ${Data.NEXT_TRAN}</b><small>Sắp ra mắt</small></div></div>`;
-        html += `<div class="note">Giọt sương: ${s.count('suong')}/5 · Chum đã đạp: ${s.jars}</div><h3>Trang phục</h3>`;
+        html += `<div class="note">Giọt sương: ${s.count('suong')}/5 · Chum đã đạp: ${s.jars} · Quái đã hạ: ${s.totalKills()}</div><h3>Trang phục</h3>`;
         html += `<div class="row"><div><b>Không đội gì</b></div><button class="plain" data-wear="" ${s.costume === '' ? 'disabled' : ''}>${s.costume === '' ? 'Đang dùng' : 'Mặc'}</button></div>`;
         for (const e of Data.SHOP) {
           const owned = s.costumes.includes(e.id);
@@ -270,54 +288,76 @@ export class Hud {
     for (const b of body.querySelectorAll('[data-buy]')) b.onclick = () => s.buy(b.dataset.buy);
   }
 
-  // mini: bản thu nhỏ ở góc màn hình, không ghi tên địa điểm.
+  // Vẽ bản đồ theo toạ độ thế giới. mini: khung nhỏ bám theo Mèn, có chấm đỏ là quái.
   _drawMap(canvas, mini = false) {
-    const c = canvas.getContext('2d'), W = canvas.width, H = canvas.height, w = Data.WORLD, s = this.state;
-    const k = W / 1480 * (mini ? 2.6 : 1);
-    const at = (p) => [(p[0] + w.x) / (w.x * 2) * W, (p[1] + w.z) / (w.z * 2) * H];
-    c.fillStyle = '#7fae55';
+    const c = canvas.getContext('2d'), W = canvas.width, H = canvas.height, s = this.state, g = this.game;
+    const B = Data.BOUNDS, [px, pz] = g.playerPos();
+    let x0 = B.x0, z0 = B.z0, span = B.x1 - B.x0;
+    if (mini) { span = 66; x0 = px - span / 2; z0 = pz - span * H / W / 2; }
+    const k = W / span, u = mini ? 1 : 1.5;  // u: cỡ ký hiệu theo đơn vị thế giới
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.fillStyle = '#35592f';
     c.fillRect(0, 0, W, H);
+    c.setTransform(k, 0, 0, k, -x0 * k, -z0 * k);
+    const [vil, lane, wild] = Data.AREAS;
+    c.fillStyle = '#7fae55';
+    c.fillRect(vil.x0, vil.z0, vil.x1 - vil.x0, vil.z1 - vil.z0);
+    c.fillRect(lane.x0 - 1, lane.z0, lane.x1 - lane.x0 + 2, lane.z1 - lane.z0);
+    c.fillStyle = '#6a9c49';
+    c.fillRect(wild.x0, wild.z0, wild.x1 - wild.x0, wild.z1 - wild.z0);
     c.fillStyle = '#9cc7b0';
-    c.fillRect(...at([-38.5, 2.5]), 14.5 / (w.x * 2) * W, 22.5 / (w.z * 2) * H);
+    c.fillRect(-38.5, 2.5, 14.5, 22.5);
     c.fillStyle = '#5fa8d3';
-    c.beginPath();
-    c.arc(...at(Data.POND), 8.2 / (w.x * 2) * W, 0, 7);
-    c.fill();
+    const disc = (x, z, r) => { c.beginPath(); c.arc(x, z, r, 0, 7); c.fill(); };
+    disc(Data.POND[0], Data.POND[1], 8.2);
+    for (const [x, z, r] of g.village.pools) disc(x, z, r);
+    c.fillStyle = '#8d8a80';
+    disc(Data.BOSS_POS[0], Data.BOSS_POS[1], 10);
     c.strokeStyle = '#dcc48f';
-    c.lineWidth = 14 * k;
+    c.lineWidth = 2;
     c.lineCap = 'round';
-    const line = (a, b) => { c.beginPath(); c.moveTo(...at(a)); c.lineTo(...at(b)); c.stroke(); };
+    const line = (a, b) => { c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); };
     line([-26, -6.5], [26, -6.5]);
     for (const t of [[0, -10], [-16, 9], [18, 12], [-2, 18], [41, 0]]) line([0, 0], t);
-    c.font = '700 30px "Segoe UI", sans-serif';
+    line([1, 11], [4, 37]);
+    for (const [a, b] of Data.WILD_PATHS) line(a, b);
+    c.fillStyle = s.badges.length ? '#7fd05a' : '#7a1f1a';
+    c.fillRect(Data.GATE[0] - 1, Data.GATE[1] - 3.5, 2, 7);
+    c.fillStyle = '#b02a1e';
+    c.fillRect(Data.SOUTH_GATE[0] - 4, Data.SOUTH_GATE[1] - 0.8, 8, 1.6);
+
+    c.font = `700 ${3.4 * u}px "Segoe UI", sans-serif`;
     c.textAlign = 'center';
+    c.lineJoin = 'round';
+    const text = (t, x, z, color = '#fff') => {
+      c.lineWidth = 0.9 * u;
+      c.strokeStyle = '#2a1708';
+      c.strokeText(t, x, z);
+      c.fillStyle = color;
+      c.fillText(t, x, z);
+    };
     for (const [id, loc] of Object.entries(Data.LOCATIONS)) {
       const known = s.discovered.includes(id);
       if (loc.secret && !known) continue;
-      const [x, y] = at(loc.pos);
-      c.fillStyle = known ? '#c0392b' : '#555';
-      c.beginPath();
-      c.arc(x, y, 20 * k, 0, 7);
-      c.fill();
-      c.lineWidth = 4 * k;
+      c.fillStyle = known ? (loc.wild ? '#8a4fb0' : '#c0392b') : '#555';
+      disc(loc.pos[0], loc.pos[1], 1.7 * u);
+      c.lineWidth = 0.4 * u;
       c.strokeStyle = '#fff';
       c.stroke();
-      if (mini) continue;
-      c.fillStyle = '#fff';
-      c.strokeStyle = '#2a1708';
-      c.lineWidth = 6;
-      const name = known ? loc.name : '???';
-      c.strokeText(name, x, y + 56);
-      c.fillText(name, x, y + 56);
+      if (!mini) text(known ? loc.name : '???', loc.pos[0], loc.pos[1] + 5.6 * u);
     }
-    const [gx, gy] = at(Data.GATE);
-    c.fillStyle = s.badges.length ? '#7fd05a' : '#7a1f1a';
-    c.fillRect(gx - 12 * k, gy - 30 * k, 16 * k, 60 * k);
-    const [px, py] = at(this.game.playerPos());
+    if (mini) {
+      for (const e of g.combat.alive()) {
+        c.fillStyle = e.def.boss ? '#ff3ad0' : '#ff4a3a';
+        disc(e.x, e.z, e.def.boss ? 2 : 1);
+      }
+      c.fillStyle = '#ffb62e';
+      for (const o of g.combat.orbs) disc(o.x, o.z, 0.8);
+    }
     // Mũi tên chỉ hướng Mèn đang quay mặt
-    const p = this.game.player, r = 26 * k;
+    const p = g.player, r = 2.6 * u;
     c.save();
-    c.translate(px, py);
+    c.translate(px, pz);
     c.rotate(Math.atan2(p.fz, p.fx));
     c.beginPath();
     c.moveTo(r * 1.25, 0);
@@ -327,16 +367,11 @@ export class Hud {
     c.closePath();
     c.fillStyle = '#ffd23a';
     c.fill();
-    c.lineWidth = 5 * k;
-    c.lineJoin = 'round';
+    c.lineWidth = 0.5 * u;
     c.strokeStyle = '#3a2410';
     c.stroke();
     c.restore();
-    if (mini) return;
-    c.fillStyle = '#ffe2a0';
-    c.strokeStyle = '#2a1708';
-    c.lineWidth = 6;
-    c.strokeText('Mèn', px, py - 38);
-    c.fillText('Mèn', px, py - 38);
+    if (!mini) text('Mèn', px, pz - 4.5 * u, '#ffe2a0');
+    c.setTransform(1, 0, 0, 1, 0, 0);
   }
 }

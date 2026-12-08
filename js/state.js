@@ -33,6 +33,7 @@ export class State {
 
   addCoins(n) { this.coins += n; this.touch(); }
   count(item) { return this.items[item] || 0; }
+  totalKills() { return Object.values(this.kills).reduce((a, b) => a + b, 0); }
 
   addItem(item, n = 1) {
     this.items[item] = this.count(item) + n;
@@ -102,6 +103,7 @@ export class State {
       case 'thong_lang': return this.discovered.length >= Object.keys(Data.LOCATIONS).length;
       case 'bac_thay': return (w.riddle || 0) >= 3 && (w.memory || 0) >= 3 && (w.timing || 0) >= 3;
       case 'trang_lang': return this.badges.includes(Data.BADGE_ID);
+      case 'dung_si': return (this.kills.nhen_chua || 0) > 0;
     }
     return false;
   }
@@ -119,8 +121,8 @@ export class State {
   }
 
   toObject() {
-    const { level, xp, coins, items, badges, quests, discovered, collected, costumes, costume, wins, jars, daily, achievements, flags } = this;
-    return { level, xp, coins, items, badges, quests, discovered, collected, costumes, costume, wins, jars, daily, achievements, flags };
+    const { level, xp, coins, items, badges, quests, discovered, collected, costumes, costume, wins, jars, daily, achievements, flags, kills } = this;
+    return { level, xp, coins, items, badges, quests, discovered, collected, costumes, costume, wins, jars, daily, achievements, flags, kills };
   }
 
   fromObject(d) {
@@ -139,6 +141,7 @@ export class State {
     this.daily = d.daily || '';
     this.achievements = d.achievements || [];
     this.flags = d.flags || {};
+    this.kills = d.kills || {};
   }
 
   save() {

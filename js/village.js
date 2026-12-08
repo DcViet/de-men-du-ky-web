@@ -43,6 +43,7 @@ export class Village {
     this._gate();
     this._secret();
     this._border();
+    this._wild();
     for (const loc of Object.values(Data.LOCATIONS)) {
       if (!loc.secret) label(this.g, loc.name, [loc.pos[0], 7.4, loc.pos[1]], 1.0, '#fff1c9');
     }
@@ -74,7 +75,7 @@ export class Village {
 
   _ground() {
     const r = this.rand;
-    const ground = box(this.g, [130, 1, 110], '#86b85a', [0, -0.5, 0], { flat: true });
+    const ground = box(this.g, [280, 1, 220], '#86b85a', [0, -0.5, 42], { flat: true });
     ground.castShadow = false;
     for (let i = 0; i < 70; i++) {
       const rad = r(1.5, 4);
@@ -119,6 +120,7 @@ export class Village {
     this._path([0, 0], [18, 12]);
     this._path([0, 0], [-2, 18]);
     this._path([0, 0], [40, 0]);
+    this._path([1, 11], [4, 37]);
   }
 
   _house(pos, w, d, h, wall, roofColor, slot = 'nha') {
@@ -392,18 +394,130 @@ export class Village {
     this._tree(x + 5, z - 1, 1.3);
   }
 
+  // Cây viền, không cản đường (ranh giới do Data.AREAS giữ).
+  _plant(x, z, r) {
+    const greens = ['#3f8a3a', '#4f9e45', '#468f3e'];
+    const s = r(1.0, 1.5);
+    if (this._model('cay', x, z, 5.0 * s)) return;
+    cyl(this.g, 0.25 * s, 0.35 * s, 2.0 * s, '#6b4a2a', [x, s, z]);
+    ball(this.g, 1.6 * s, greens[Math.floor(r(0, 3))], [x, 3.0 * s, z]);
+  }
+
+  // Bãi Cỏ Hoang: vùng rộng phía nam làng, có Rừng Nấm, Đầm Lau và Hang Nhện Chúa.
+  _wild() {
+    const g = this.g, r = rng(77), A = Data.WILD, L = Data.LOCATIONS;
+    const cx = (A.x0 + A.x1) / 2, cz = (A.z0 + A.z1) / 2;
+    box(g, [A.x1 - A.x0 + 14, 0.02, A.z1 - A.z0 + 10], '#74a851', [cx, 0.011, cz + 1], { flat: true });
+    // Cổng nam
+    const [gx, gz] = Data.SOUTH_GATE;
+    for (const s of [-1, 1]) {
+      box(g, [0.9, 3.6, 0.9], RED, [gx + 3.6 * s, 1.8, gz]);
+      this.solidBox(gx + 3.6 * s, gz, 0.9, 0.9);
+    }
+    roof(g, 9.4, 1.0, 2.2, TILE_DARK, [gx, 3.6, gz]);
+    label(g, 'Cổng nam · ra Bãi Cỏ Hoang', [gx, 5.6, gz], 0.7, '#ffd9a0');
+    for (const [a, b] of Data.WILD_PATHS) this._path(a, b, 2.2);
+
+    const spots = [...Data.CAMPS.map((c) => c.pos), L.bai_co.pos, L.rung_nam.pos, L.dam_lau.pos, L.hang_nhen.pos, Data.BOSS_POS];
+    const free = (x, z, m) => !spots.some((p) => Math.hypot(x - p[0], z - p[1]) < m + 5)
+      && !Data.WILD_PATHS.some(([a, b]) => segDist(x, z, a, b) < m + 1.8) && Math.hypot(x - Data.BOSS_POS[0], z - Data.BOSS_POS[1]) > 13;
+
+    // Cỏ cao
+    const grass = new THREE.InstancedMesh(new THREE.ConeGeometry(0.16, 1.0, 5), mat('#4f8a36'), 1400);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+    let n = 0;
+    for (let i = 0; i < 1400; i++) {
+      const x = r(A.x0, A.x1), z = r(A.z0, A.z1), s = r(0.7, 1.6);
+      if (Data.WILD_PATHS.some(([a, b]) => segDist(x, z, a, b) < 1.4)) continue;
+      m.compose(v.set(x, 0.5 * s, z), q, sc.set(1, s, 1));
+      grass.setMatrixAt(n++, m);
+    }
+    grass.count = n;
+    g.add(grass);
+
+    // Đá và cây rải rác
+    for (let i = 0; i < 46; i++) {
+      const x = r(A.x0 + 3, A.x1 - 3), z = r(A.z0 + 3, A.z1 - 3), s = r(0.8, 1.9);
+      if (!free(x, z, s)) continue;
+      ball(g, s, i % 2 ? '#8a867c' : STONE, [x, s * 0.3, z], [1, 0.7, r(0.8, 1.2)]);
+      this.solidCircle(x, z, s * 0.85);
+    }
+    for (let i = 0; i < 60; i++) {
+      const x = r(A.x0 + 3, A.x1 - 3), z = r(A.z0 + 3, A.z1 - 3);
+      if (free(x, z, 1) && Math.hypot(x - L.dam_lau.pos[0], z - L.dam_lau.pos[1]) > 22) this._tree(x, z, r(0.9, 1.5));
+    }
+
+    // Rừng Nấm
+    const caps = ['#d6453a', '#e8843a', '#c95a8a', '#e3b53a'];
+    for (let i = 0; i < 34; i++) {
+      const a = r(0, 6.283), d = r(4, 30), s = r(0.8, 2.0);
+      const x = L.rung_nam.pos[0] + Math.cos(a) * d, z = L.rung_nam.pos[1] + Math.sin(a) * d * 0.8;
+      if (x < A.x0 + 2 || z < A.z0 + 2 || z > A.z1 - 2 || !free(x, z, 0.6)) continue;
+      cyl(g, 0.28 * s, 0.4 * s, 1.7 * s, '#f1e6cf', [x, 0.85 * s, z]);
+      ball(g, 1.25 * s, caps[i % 4], [x, 1.65 * s, z], [1, 0.55, 1]);
+      for (let k = 0; k < 4; k++) {
+        const b = k * 1.57 + i;
+        ball(g, 0.2 * s, '#fff6e0', [x + Math.cos(b) * 0.7 * s, 1.95 * s, z + Math.sin(b) * 0.7 * s], [1, 0.5, 1]);
+      }
+      this.solidCircle(x, z, 0.5 * s);
+    }
+
+    // Đầm Lau
+    this.pools = [];
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.05 + 0.3, d = i ? r(9, 20) : 0, rad = i ? r(3, 5.5) : 6;
+      const x = L.dam_lau.pos[0] + Math.cos(a) * d, z = L.dam_lau.pos[1] + 6 + Math.sin(a) * d;
+      cyl(g, rad + 0.7, rad + 0.7, 0.03, '#b9c08a', [x, 0.02 + i * 0.001, z], { flat: true });
+      cyl(g, rad, rad, 0.04, '#5aa7c8', [x, 0.04 + i * 0.001, z], { flat: true, opacity: 0.85 });
+      this.pools.push([x, z, rad]);
+      for (let k = 0; k < 9; k++) {
+        const b = r(0, 6.283), h = r(1.6, 3.0);
+        const rx = x + Math.cos(b) * (rad + r(0.2, 1.2)), rz = z + Math.sin(b) * (rad + r(0.2, 1.2));
+        cyl(g, 0.035, 0.05, h, '#8fae4e', [rx, h / 2, rz]);
+        cyl(g, 0.09, 0.09, 0.5, '#7a5230', [rx, h, rz]);
+      }
+    }
+
+    // Hang Nhện Chúa: vách đá hình cung, mạng nhện trên nền, kén tơ
+    const [bx, bz] = Data.BOSS_POS;
+    for (let i = 0; i <= 12; i++) {
+      const a = -0.25 + (Math.PI + 0.5) * i / 12, s = r(2.6, 4.2);
+      const x = bx + Math.cos(a) * 14, z = bz + Math.sin(a) * 9.5;
+      ball(g, s, i % 2 ? '#6f6b66' : '#5e5a58', [x, s * 0.45, z], [1, 1.1, 1]);
+      if (z < A.z1 - 0.5) this.solidCircle(x, Math.min(z, A.z1), s * 0.8);
+    }
+    cyl(g, 10.5, 10.5, 0.03, '#8d8a80', [bx, 0.03, bz], { flat: true });
+    const web = (a, b) => { const t = limb(g, a, b, 0.035, '#f4f4f0'); t.castShadow = false; };
+    for (let i = 0; i < 10; i++) {
+      const a = i * Math.PI / 5;
+      web([bx, 0.08, bz], [bx + Math.cos(a) * 9.5, 0.08, bz + Math.sin(a) * 9.5]);
+      for (const rad of [3.2, 6.2, 9.2]) {
+        const a2 = a + Math.PI / 5;
+        web([bx + Math.cos(a) * rad, 0.08, bz + Math.sin(a) * rad], [bx + Math.cos(a2) * rad, 0.08, bz + Math.sin(a2) * rad]);
+      }
+    }
+    for (const [ox, oz] of [[-8, 3], [8.5, 2], [-6, 6.5], [6, 7]]) {
+      ball(g, 0.7, '#f4f4f0', [bx + ox, 0.9, bz + oz], [0.8, 1.3, 0.8]);
+      this.solidCircle(bx + ox, bz + oz, 0.6);
+    }
+
+    // Cây viền quanh vùng hoang
+    for (let x = A.x0 - 3; x <= A.x1 + 3; x += 5) {
+      this._plant(x, A.z1 + 3 + r(-0.8, 0.8), r);
+      if (Math.abs(x) > Data.WORLD.x + 4) this._plant(x, A.z0 - 3 + r(-0.8, 0.8), r);
+    }
+    for (let z = A.z0; z <= A.z1; z += 5) {
+      this._plant(A.x0 - 3 + r(-0.8, 0.8), z, r);
+      this._plant(A.x1 + 3 + r(-0.8, 0.8), z, r);
+    }
+  }
+
   _border() {
     const w = Data.WORLD, r = this.rand;
-    const greens = ['#3f8a3a', '#4f9e45', '#468f3e'];
-    const plant = (x, z) => {
-      const s = r(1.0, 1.5);
-      if (this._model('cay', x, z, 5.0 * s)) return;
-      cyl(this.g, 0.25 * s, 0.35 * s, 2.0 * s, '#6b4a2a', [x, s, z]);
-      ball(this.g, 1.6 * s, greens[Math.floor(r(0, 3))], [x, 3.0 * s, z]);
-    };
+    const plant = (x, z) => this._plant(x, z, r);
     for (let x = -w.x - 2; x <= w.x + 2; x += 4.5) {
       plant(x, -w.z - 2.5 + r(-0.8, 0.8));
-      plant(x, w.z + 2.5 + r(-0.8, 0.8));
+      if (Math.abs(x - Data.SOUTH_GATE[0]) > 5.5) plant(x, w.z + 2.5 + r(-0.8, 0.8));
     }
     for (let z = -w.z; z <= w.z; z += 4.5) {
       plant(-w.x - 2.5 + r(-0.8, 0.8), z);
@@ -411,6 +525,12 @@ export class Village {
     }
     for (const [x, z] of [[-38, -4], [-16, -20], [15, -22], [37, -8], [4, 12], [-22, 25], [30, 5], [-36, -14]]) this._tree(x, z, r(0.9, 1.3));
   }
+}
+
+function segDist(x, z, a, b) {
+  const dx = b[0] - a[0], dz = b[1] - a[1];
+  const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+  return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t);
 }
 
 // Vật nhặt: giọt sương hoặc hạt thóc, có cột sáng khi bị "gáy" soi.

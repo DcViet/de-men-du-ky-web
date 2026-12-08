@@ -225,6 +225,61 @@ export class Bug {
     limb(b, [-0.5, 0, 0.6], [-0.4, 1.7, 0.5], 0.03, '#7a5a30');
   }
 
+  _stinkbug() {
+    const b = this.body, c = this.color, dark = shade(c, 0.55);
+    this.head = [0, 0.42, 0.62];
+    this.headR = 0.2;
+    const [hx, hy, hz] = this.head;
+    ball(b, 0.55, c, [0, 0.5, -0.08], [1.05, 0.6, 1.2]);
+    ball(b, 0.3, dark, [0, 0.62, -0.5], [1.2, 0.5, 1]);
+    box(b, [0.9, 0.06, 0.06], dark, [0, 0.82, 0.12]);
+    ball(b, this.headR, dark, this.head);
+    this._eyes([hx, hy + 0.04, hz + 0.12], 0.12, 0.07);
+    for (const s of [-1, 1]) limb(b, [hx + 0.08 * s, hy + 0.12, hz + 0.1], [hx + 0.3 * s, hy + 0.5, hz + 0.45], 0.02, dark);
+    this._sixLegs(dark, 0.38, 0.72, -0.35, 0.3);
+  }
+
+  _spider() {
+    const b = this.body, c = this.color, dark = shade(c, 0.55);
+    this.head = [0, 0.58, 0.42];
+    this.headR = 0.3;
+    const [hx, hy, hz] = this.head;
+    ball(b, 0.55, c, [0, 0.72, -0.55], [1, 0.9, 1.15]);
+    ball(b, 0.2, tint(c, 0.35), [0, 1.08, -0.6], [1.4, 0.4, 1.4]);
+    ball(b, this.headR, dark, this.head, [1.1, 0.85, 1]);
+    for (const [ex, ey] of [[-0.14, 0.1], [0.14, 0.1], [-0.07, -0.02], [0.07, -0.02]]) ball(b, 0.055, '#ff4a3a', [hx + ex, hy + ey, hz + 0.27], [1, 1, 1], { glow: true });
+    for (const s of [-1, 1]) {
+      cyl(b, 0.05, 0, 0.26, '#f2f2ea', [hx + 0.1 * s, hy - 0.26, hz + 0.2]);
+      for (let i = 0; i < 4; i++) {
+        const z = -0.25 + i * 0.22;
+        this._leg([0.22 * s, 0.55, z], [(1.0 + (i % 2) * 0.15) * s, 0, -0.75 + i * 0.6], 0.04, dark);
+      }
+    }
+  }
+
+  _wasp() {
+    const b = this.body, c = this.color, dark = '#2b2418';
+    this.head = [0, 1.25, 0.42];
+    this.headR = 0.22;
+    const [hx, hy, hz] = this.head;
+    ball(b, 0.3, c, [0, 1.2, -0.1], [0.9, 0.9, 1.1]);
+    ball(b, 0.34, c, [0, 1.12, -0.62], [0.85, 0.85, 1.5]);
+    for (const z of [-0.45, -0.75]) ball(b, 0.33, dark, [0, 1.12, z], [0.9, 0.9, 0.22]);
+    const sting = cyl(b, 0, 0.07, 0.36, dark, [0, 1.05, -1.22]);
+    sting.rotation.x = -Math.PI / 2;
+    ball(b, this.headR, dark, this.head);
+    this._eyes([hx, hy + 0.02, hz + 0.13], 0.13, 0.08);
+    for (const s of [-1, 1]) {
+      limb(b, [hx + 0.07 * s, hy + 0.14, hz + 0.05], [hx + 0.24 * s, hy + 0.5, hz + 0.3], 0.016, dark);
+      const pivot = new THREE.Group();
+      pivot.position.set(0.1 * s, 1.42, -0.15);
+      b.add(pivot);
+      ball(pivot, 0.5, '#e8f6ff', [0.5 * s, 0.05, -0.15], [1, 0.05, 0.5], { opacity: 0.55 });
+      this.wings.push(pivot);
+      limb(b, [0.15 * s, 1.0, 0], [0.3 * s, 0.6, 0.15], 0.025, dark);
+    }
+  }
+
   _beetle() {
     const b = this.body, c = this.color, dark = shade(c, 0.55);
     this.head = [0, 0.55, 0.6];

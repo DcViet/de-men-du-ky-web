@@ -11,9 +11,9 @@ Dế Mèn vào vai "trạng": dạo làng, giúp dân, chơi mini-game, gom ba t
 | Đi | WASD / mũi tên | Joystick góc trái dưới |
 | Tương tác, qua lời thoại | E / Enter | Nút "Tương tác", chạm khung thoại |
 | Mở, đóng bản đồ | M | Chạm bản đồ nhỏ góc phải trên |
-| Đạp (vỡ chum lấy xu) | J | Nút Đạp |
-| Nhảy lướt | Space | Nút Nhảy |
-| Gáy (soi giọt sương giấu) | K | Nút Gáy |
+| Đạp (đánh quái, vỡ chum) | J | Nút Đạp |
+| Nhảy lướt (né đòn) | Space | Nút Nhảy |
+| Gáy (làm quái choáng, soi sương) | K | Nút Gáy |
 
 ## Chạy trên máy
 
@@ -35,6 +35,7 @@ Thả tệp `.glb` đúng tên (ví dụ `men.glb`, `dinh.glb`, `cay.glb`) vào 
 | `js/state.js` | Tiến trình, thưởng, thành tựu, lưu vào localStorage |
 | `js/builder.js`, `js/bugs.js`, `js/village.js` | Hình 3D dựng từ khối cơ bản, dùng khi ô chưa có model |
 | `js/models.js`, `assets/models/` | Nạp model `.glb` thay khối dựng sẵn. Xem `assets/models/README.md` |
+| `js/combat.js` | Quái, trùm, giọt mật hồi sức. Chỉ số ở `ENEMIES`, chỗ đứng ở `CAMPS` trong `data.js` |
 | `js/minigames.js` | Khung mini-game và 3 trò: Giải đố, Lật hình, Nhảy lá sen |
 | `js/hud.js`, `css/style.css` | Giao diện HTML: HUD, joystick, nút chiêu, 6 bảng |
 | `js/main.js` | Vòng lặp, va chạm, kỹ năng, tương tác, thử thách Quan |

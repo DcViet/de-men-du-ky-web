@@ -5,7 +5,13 @@ export const TRAN_NAME = 'Trấn Bờ Ruộng';
 export const BADGE_ID = 'an_bo_ruong';
 export const BADGE_NAME = 'Ấn Trấn Bờ Ruộng';
 export const NEXT_TRAN = 'Trấn Rừng Cỏ';
-export const WORLD = { x: 42, z: 30 };
+export const WORLD = { x: 42, z: 30 };  // nửa kích thước làng
+// Vùng đi được: làng, lối qua cổng nam, Bãi Cỏ Hoang. Người chơi luôn nằm trong một trong các ô này.
+export const WILD = { x0: -100, x1: 100, z0: 36, z1: 112 };
+export const AREAS = [{ x0: -42, x1: 42, z0: -30, z1: 30 }, { x0: 1.5, x1: 6.5, z0: 29, z1: 37 }, WILD];
+export const BOUNDS = { x0: -104, x1: 104, z0: -32, z1: 116 };
+export const SOUTH_GATE = [4, 30.5];
+export const BOSS_POS = [0, 104];
 export const START = [0, 3];
 export const GATE = [41, 0];
 export const CHEST = [0, -24];
@@ -20,6 +26,10 @@ export const LOCATIONS = {
   ben: { name: 'Bến nước', pos: [20, 13], use: 'Nhảy lá sen với chú Gọng Vó' },
   nha_choat: { name: 'Nhà Dế Choắt', pos: [-2, 20], use: 'Việc vặt giúp hàng xóm' },
   bi_mat: { name: 'Hốc đá sau đình', pos: [0, -24], use: 'Chỗ giấu rương', secret: true },
+  bai_co: { name: 'Bãi Cỏ Hoang', pos: [4, 46], use: 'Vùng hoang ngoài cổng nam, có quái', wild: true },
+  rung_nam: { name: 'Rừng Nấm', pos: [-62, 66], use: 'Nhện rừng giăng tơ giữa các cây nấm', wild: true },
+  dam_lau: { name: 'Đầm Lau', pos: [60, 64], use: 'Ong đất làm tổ quanh vũng nước', wild: true },
+  hang_nhen: { name: 'Hang Nhện Chúa', pos: [0, 96], use: 'Sào huyệt của trùm vùng hoang', wild: true },
 };
 
 export const NPCS = [
@@ -31,7 +41,8 @@ export const NPCS = [
   { id: 'de_choat', kind: 'cricket', name: 'Dế Choắt', role: 'Hàng xóm', pos: [-2, 16.5], color: '#b59b6a', scale: 0.75 },
 ];
 
-export const QUEST_ORDER = ['ra_mat', 'chu_thay', 'cho_que', 'ben_nuoc', 'dau_tri', 'thoc_choat', 'suong_som'];
+export const QUEST_ORDER = ['ra_mat', 'chu_thay', 'cho_que', 'ben_nuoc', 'dau_tri', 'thoc_choat', 'suong_som', 'bai_co', 'nhen_chua'];
+export const HUNT_GOAL = 8;
 export const QUESTS = {
   ra_mat: { name: 'Ra mắt làng', goal: 'Gặp cụ Kiến trước Đình làng', main: true },
   chu_thay: { name: 'Chữ thầy Ve', goal: 'Thắng trò Giải đố ở Trường học', main: true },
@@ -40,6 +51,8 @@ export const QUESTS = {
   dau_tri: { name: 'Đấu trí Quan Bọ Ngựa', goal: 'Mang 3 thiếp tới Phủ Trấn và thắng Quan', main: true },
   thoc_choat: { name: 'Thóc cho Choắt', goal: 'Nhặt 3 hạt thóc ở ruộng phía tây, mang cho Dế Choắt', main: false },
   suong_som: { name: 'Sương sớm', goal: 'Tìm 5 giọt sương giấu quanh làng (dùng chiêu Gáy để soi)', main: false },
+  bai_co: { name: 'Dẹp yên bãi cỏ', goal: 'Hạ 8 con quái ở Bãi Cỏ Hoang', main: false },
+  nhen_chua: { name: 'Hang Nhện Chúa', goal: 'Tìm hang ở cuối Bãi Cỏ Hoang (phía nam) và hạ Nhện Chúa', main: false },
 };
 
 export const ITEMS = {
@@ -48,6 +61,7 @@ export const ITEMS = {
   thiep_ben: 'Thiếp bến của chú Gọng Vó',
   thoc: 'Hạt thóc',
   suong: 'Giọt sương',
+  to_nhen: 'Cuộn tơ Nhện Chúa',
 };
 
 export const GAME_NPCS = {
@@ -72,11 +86,33 @@ export const ACHIEVEMENTS = [
   { id: 'thong_lang', name: 'Thuộc làng như lòng bàn chân', desc: 'Khám phá mọi địa điểm, kể cả chỗ bí mật' },
   { id: 'bac_thay', name: 'Bậc thầy trò chơi', desc: 'Thắng cả 3 trò ở độ khó 3' },
   { id: 'trang_lang', name: 'Trạng làng', desc: 'Thắng Quan Bọ Ngựa, nhận ấn trấn' },
+  { id: 'dung_si', name: 'Dũng sĩ bãi cỏ', desc: 'Hạ Nhện Chúa' },
 ];
 
 export const DEW_SPOTS = [[-34, -21], [35, -23], [-37, 27], [37, 26], [11, 26]];
 export const RICE_SPOTS = [[-30, 6], [-34, 15], [-26, 23]];
 export const JAR_SPOTS = [[-12, 14.5], [-20, 15], [-23.5, 9.5], [2, 23.6], [-6, 23], [5.5, -10], [-5.5, -10], [20.5, -6.5], [13.4, 21], [-20, -7]];
+
+// Quái vùng hoang. range: tầm đánh, aggro: tầm phát hiện, leash: đuổi xa nhất tính từ chỗ đứng.
+export const ENEMIES = {
+  bo_xit: { name: 'Bọ Xít', kind: 'stinkbug', color: '#7d8f3c', scale: 0.95, hp: 30, dmg: 6, speed: 3.4, range: 1.5, aggro: 9, leash: 20, xp: 8, coins: [2, 5], barY: 1.5, respawn: 45 },
+  nhen: { name: 'Nhện Rừng', kind: 'spider', color: '#5d4a72', scale: 1.0, hp: 46, dmg: 9, speed: 4.6, range: 1.6, aggro: 10, leash: 22, xp: 13, coins: [4, 8], barY: 1.6, respawn: 50 },
+  ong: { name: 'Ong Đất', kind: 'wasp', color: '#e0a82a', scale: 1.0, hp: 24, dmg: 8, speed: 5.6, range: 1.5, aggro: 11, leash: 24, xp: 11, coins: [3, 7], barY: 2.1, respawn: 45 },
+  nhen_chua: { name: 'Nhện Chúa', kind: 'spider', color: '#7a2f4a', scale: 2.6, hp: 420, dmg: 15, speed: 3.3, range: 3.0, aggro: 13, leash: 20, xp: 150, coins: [60, 60], barY: 4.4, respawn: 180, boss: true },
+};
+// Mỗi trại sinh n con quanh pos.
+export const CAMPS = [
+  { type: 'bo_xit', pos: [-12, 54], n: 3 }, { type: 'bo_xit', pos: [22, 52], n: 3 }, { type: 'bo_xit', pos: [-32, 46], n: 2 },
+  { type: 'bo_xit', pos: [40, 78], n: 3 }, { type: 'bo_xit', pos: [-30, 78], n: 3 }, { type: 'bo_xit', pos: [84, 46], n: 2 },
+  { type: 'nhen', pos: [-52, 58], n: 2 }, { type: 'nhen', pos: [-72, 76], n: 3 }, { type: 'nhen', pos: [-50, 88], n: 3 }, { type: 'nhen', pos: [-88, 52], n: 2 },
+  { type: 'ong', pos: [50, 58], n: 3 }, { type: 'ong', pos: [72, 72], n: 3 }, { type: 'ong', pos: [58, 92], n: 3 }, { type: 'ong', pos: [88, 96], n: 2 },
+  { type: 'nhen', pos: [-12, 84], n: 2 }, { type: 'nhen', pos: [13, 86], n: 2 },
+  { type: 'nhen_chua', pos: BOSS_POS, n: 1 },
+];
+export const WILD_PATHS = [
+  [[4, 37], [4, 46]], [[4, 46], [-26, 58]], [[-26, 58], [-62, 66]], [[4, 46], [30, 58]], [[30, 58], [60, 64]],
+  [[4, 46], [2, 70]], [[2, 70], [0, 96]],
+];
 
 // Câu đố dân gian và đố mẹo. correct = vị trí đáp án đúng.
 export const RIDDLES = [

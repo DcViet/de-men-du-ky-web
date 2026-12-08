@@ -8,8 +8,9 @@ import * as Models from './models.js';
 import { label, ball } from './builder.js';
 import { Hud } from './hud.js';
 import { GAMES } from './minigames.js';
+import { Combat } from './combat.js';
 
-const SKILLS = { kick: 0.6, dash: 2.0, chirp: 5.0 };
+const SKILLS = { kick: 0.45, dash: 2.0, chirp: 5.0 };
 const SPEED = 7;
 const RADIUS = 0.55;
 const params = new URLSearchParams(location.search);
@@ -21,14 +22,18 @@ class Game {
     this._scene();
     this.village = new Village(this.scene);
     this._actors();
+    this.time = 0;
+    this.hp = this.maxHp();
+    this.lastHit = -99;
+    this.safeUntil = 0;
     this.hud = new Hud(this);
+    this.combat = new Combat(this);
     this.state.on('changed', () => this.syncWorld());
     this.syncWorld();
     if (this.state.collected.includes('ruong')) this.village.openChest();
     if (this.state.badges.length) this.village.openGate();
     this._input();
     this.clock = new THREE.Clock();
-    this.time = 0;
     document.getElementById('loading').remove();
     if (!this.state.flags.intro) {
       this.state.flags.intro = true;
@@ -148,6 +153,7 @@ class Game {
   // Dấu "!" trên đầu nhân vật còn việc, trang phục của Mèn.
   syncWorld() {
     const s = this.state;
+    if (this.seenLevel !== s.level) { this.seenLevel = s.level; this.hp = this.maxHp(); }
     if (this.wearing !== s.costume) { this.wearing = s.costume; this.men.setCostume(s.costume); }
     const hasAll = s.count('thiep_chu') > 0 && s.count('thiep_cho') > 0 && s.count('thiep_ben') > 0;
     const started = s.questState('ra_mat') === 'done';
@@ -176,6 +182,11 @@ class Game {
     if (this.hud.minigame) this.hud.minigame.update(dt);
     this._movePlayer(dt);
     this.village.update(dt, this.time);
+    if (!this.blocked()) {
+      this.combat.update(dt);
+      if (this.time - this.lastHit > 5 && this.hp < this.maxHp()) this.hp = Math.min(this.maxHp(), this.hp + this.maxHp() * 0.06 * dt);
+    }
+    this.hud.vitals(this.hp, this.maxHp(), this.combat.activeBoss());
     for (const p of this.pickups) p.update(dt);
     for (const id in this.npcs) {
       const n = this.npcs[id];
@@ -184,7 +195,9 @@ class Game {
       if (Math.hypot(dx, dz) < 9) n.bug.group.rotation.y = lerpAngle(n.bug.group.rotation.y, Math.atan2(dx, dz), Math.min(1, dt * 4));
       n.mark.position.y += Math.sin(this.time * 4) * 0.004;
     }
-    this.rig.lerp(new THREE.Vector3(this.player.x, 0, this.player.z), Math.min(1, dt * 6));
+    // Camera nhìn lệch về phía Mèn đang quay mặt, để thấy trước đường đi (nhất là khi đi về phía màn hình)
+    const ahead = this.player.fz > 0 ? 4.5 : 2.5;
+    this.rig.lerp(new THREE.Vector3(this.player.x + this.player.fx * 2.5, 0, this.player.z + this.player.fz * ahead), Math.min(1, dt * 3.5));
     const portrait = innerWidth < innerHeight;
     this.camera.position.set(this.rig.x, this.rig.y + (portrait ? 17 : 14.5), this.rig.z + (portrait ? 12.5 : 11));
     this.camera.lookAt(this.rig.x, 0.8, this.rig.z);
@@ -233,8 +246,8 @@ class Game {
     m.group.rotation.set(-0.5 * (p.kick / 0.25), p.angle, 0, 'YXZ');
   }
 
-  _collide() {
-    const p = this.player, w = Data.WORLD;
+  // Đẩy một vật tròn (mặc định là Mèn) ra khỏi vật cản và giữ nó trong vùng đi được.
+  _collide(p = this.player, RADIUS = 0.55) {
     for (let pass = 0; pass < 2; pass++) {
       for (const c of this.village.colliders) {
         if (c.r !== undefined) {
@@ -254,8 +267,67 @@ class Game {
         }
       }
     }
-    p.x = Math.max(-w.x, Math.min(w.x, p.x));
-    p.z = Math.max(-w.z, Math.min(w.z, p.z));
+    // Ngoài mọi vùng thì kéo về điểm gần nhất của vùng gần nhất
+    let best = null, bd = Infinity;
+    for (const a of Data.AREAS) {
+      const nx = Math.max(a.x0, Math.min(a.x1, p.x)), nz = Math.max(a.z0, Math.min(a.z1, p.z));
+      const d = Math.hypot(p.x - nx, p.z - nz);
+      if (d < bd) { bd = d; best = [nx, nz]; }
+    }
+    if (bd > 0) { p.x = best[0]; p.z = best[1]; }
+  }
+
+  // ---------- chiến đấu ----------
+
+  maxHp() { return 90 + this.state.level * 12; }
+  atk() { return 9 + this.state.level * 3; }
+
+  hurt(amount) {
+    if (this.player.dash > 0 || this.time < this.safeUntil) return false;
+    this.hp -= amount;
+    this.lastHit = this.time;
+    this.floatText(this.player.x, 2.4, this.player.z, '-' + amount, 'hurt');
+    this.hud.flashHurt();
+    if (this.hp <= 0) this._faint();
+    return true;
+  }
+
+  heal(amount) {
+    this.hp = Math.min(this.maxHp(), this.hp + amount);
+    this.floatText(this.player.x, 2.4, this.player.z, '+' + amount + ' máu', 'heal');
+  }
+
+  // Hết máu: không mất gì, về sân đình nghỉ.
+  _faint() {
+    this.combat.reset();
+    this.teleport(Data.START[0], Data.START[1]);
+    this.hp = this.maxHp();
+    this.safeUntil = this.time + 2;
+    this.state.fainted = (this.state.fainted || 0) + 1;
+    this.hud.say([
+      ['', 'Mèn kiệt sức giữa bãi cỏ. Dân làng dìu Mèn về sân đình nghỉ ngơi.'],
+      ['Dế Mèn', 'Lần sau phải né cho khéo: Nhảy lướt để tránh đòn, đánh xong nhớ nhặt giọt mật vàng hồi sức.'],
+    ]);
+  }
+
+  onKill(e) {
+    const s = this.state, def = e.def;
+    s.kills[e.type] = (s.kills[e.type] || 0) + 1;
+    const coins = def.coins[0] + Math.floor(Math.random() * (def.coins[1] - def.coins[0] + 1));
+    this.floatText(e.x, 1.2, e.z, `+${coins} xu · +${def.xp} kn`);
+    s.coins += coins;
+    s.addXp(def.xp);
+    if (s.questState('bai_co') === 'active' && s.totalKills() >= Data.HUNT_GOAL) {
+      s.finishQuest('bai_co');
+      s.startQuest('nhen_chua');
+      s.reward('Dẹp yên bãi cỏ', { xp: 60, coins: 40 });
+    }
+    if (def.boss) {
+      s.startQuest('nhen_chua');
+      s.finishQuest('nhen_chua');
+      s.reward('Hạ Nhện Chúa!', { xp: 120, coins: 100, item: 'to_nhen' });
+      this.hud.say([['Dế Mèn', 'Xong! Từ nay dân làng ra bãi cỏ hái nấm không còn phải nơm nớp nữa.']]);
+    }
   }
 
   teleport(x, z) {
@@ -268,9 +340,16 @@ class Game {
   _discover() {
     for (const [id, loc] of Object.entries(Data.LOCATIONS)) {
       const d = Math.hypot(this.player.x - loc.pos[0], this.player.z - loc.pos[1]);
-      if (d < (loc.secret ? 4 : 9) && this.state.discover(id)) {
+      if (d < (loc.secret ? 4 : loc.wild ? 12 : 9) && this.state.discover(id)) {
         this.state.toast('Khám phá: ' + loc.name);
         this.state.addXp(8);
+        if (id === 'bai_co') {
+          this.state.startQuest('bai_co');
+          if (!this.state.flags.wildTip) {
+            this.state.flags.wildTip = true;
+            this.hud.say([['Dế Mèn', 'Ra khỏi làng là có quái. Đạp (J) để đánh, Nhảy (Space) để né, Gáy (K) làm chúng choáng.']]);
+          }
+        }
       }
     }
   }
@@ -294,9 +373,9 @@ class Game {
     }
   }
 
-  floatText(x, y, z, text) {
+  floatText(x, y, z, text, kind = '') {
     const v = new THREE.Vector3(x, y, z).project(this.camera);
-    this.hud.floatText((v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight, text);
+    this.hud.floatText((v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight, text, kind);
   }
 
   // ---------- kỹ năng ----------
@@ -307,6 +386,13 @@ class Game {
     const p = this.player;
     if (skill === 'kick') {
       p.kick = 0.25;
+      // Tự quay về con quái gần nhất rồi đạp
+      const target = this.combat.nearest(p.x, p.z, 3.4);
+      if (target) {
+        const dx = target.x - p.x, dz = target.z - p.z, d = Math.hypot(dx, dz) || 1;
+        p.fx = dx / d; p.fz = dz / d;
+      }
+      this.combat.strike(p.x, p.z, p.fx, p.fz, 2.8, this.atk());
       for (const jar of this.jars.slice()) {
         const dx = jar.x - p.x, dz = jar.z - p.z, d = Math.hypot(dx, dz);
         if (d < 2.4 && (dx * p.fx + dz * p.fz) / (d || 1) > 0.2) {
@@ -329,18 +415,19 @@ class Game {
         if (pk.kind === 'dew' && Math.hypot(pk.x - p.x, pk.z - p.z) < 30) { pk.reveal(6); found++; }
       }
       this.floatText(p.x, 2.2, p.z, 'Ríc ríc!');
-      this.state.toast(found ? `Tiếng gáy vọng lại: ${found} giọt sương lấp lánh gần đây.` : 'Tiếng gáy vọng lại: quanh đây không có sương.');
+      const hits = this.combat.blast(p.x, p.z, 6, Math.round(this.atk() * 0.8), 1.6);
+      if (!hits) this.state.toast(found ? `Tiếng gáy vọng lại: ${found} giọt sương lấp lánh gần đây.` : 'Tiếng gáy vọng lại: quanh đây không có sương.');
     }
     return true;
   }
 
   // Mảnh chum văng ra rồi biến mất.
-  _shards(x, z) {
+  _shards(x, z, color = '#9a5a3a') {
     const g = new THREE.Group();
     this.scene.add(g);
     const bits = [];
     for (let i = 0; i < 7; i++) {
-      const m = ball(g, 0.16, '#9a5a3a', [x, 0.6, z], [1, 0.5, 1.3]);
+      const m = ball(g, 0.16, color, [x, 0.6, z], [1, 0.5, 1.3]);
       const a = Math.random() * 6.28;
       bits.push({ m, vx: Math.cos(a) * 3, vz: Math.sin(a) * 3, vy: 3 + Math.random() * 2 });
     }
