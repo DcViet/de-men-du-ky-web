@@ -10,6 +10,7 @@ export async function run(game) {
   const skip = () => {
     for (let i = 0; i < 60; i++) {
       if (hud.rewardActive()) hud.closeReward();
+      else if (hud.choice) hud.choose(0);
       else if (hud.dialogueActive()) hud.advance();
       else return;
     }
@@ -37,6 +38,33 @@ export async function run(game) {
     check(hud.dialogueActive(), 'mở game có lời dẫn');
     skip();
     check(Object.keys(game.npcs).length === 6 && game.pickups.length === 8 && game.jars.length === 10, 'làng có đủ nhân vật, vật nhặt, chum');
+
+    // Chương 1 theo truyện
+    check(s.questState('c1_hang') === 'active', 'mở đầu Chương 1: về đào hang');
+    game.interact('hang_men'); skip();
+    check(!!hud.minigame, 'đào hang là một trò bấm đúng nhịp');
+    solve(); skip();
+    check(s.questState('c1_hang') === 'done' && s.questState('c1_choat') === 'active', 'đào xong hang, sang nhà Choắt');
+    game.interact('de_choat'); skip();
+    check(s.questState('c1_coc') === 'active' && !!game.story.coc, 'Mèn từ chối Choắt, chị Cốc xuất hiện ở bến nước');
+    for (const p of game.pickups.filter((p) => p.kind === 'rice')) { game.teleport(p.x, p.z); steps(); skip(); }
+    game.interact('de_choat'); skip();
+    check(s.questState('thoc_choat') === 'active', 'trong lúc ấy vẫn nhận được việc nhặt thóc cho Choắt');
+    game.interact('de_choat'); skip();
+    check(s.questState('thoc_choat') === 'done' && s.count('thoc') === 0, 'đưa thóc cho Dế Choắt');
+    game.teleport(Data.COC_POS[0] - 3, Data.COC_POS[1]);
+    game.interact('coc'); skip();
+    check(s.questState('c1_tron') === 'active' && !!game.story.chase, 'trêu chị Cốc thì bị đuổi');
+    const cocX = game.story.coc.x;
+    game.teleport(Data.COC_POS[0] - 22, Data.COC_POS[1] - 6);
+    steps(120);
+    check(game.story.coc.x < cocX - 1, 'chị Cốc đuổi theo Mèn');
+    game.teleport(Data.HANG_MEN[0], Data.HANG_MEN[1] - 2); steps(2); skip();
+    check(s.questState('c1_loi_cuoi') === 'active' && !game.story.coc, 'trốn kịp vào hang, chị Cốc bỏ đi');
+    game.interact('de_choat'); skip();
+    check(s.flags.choatGone && !game.npcs.de_choat.group.visible && s.questState('c1_mo') === 'active', 'Choắt trăng trối rồi mất');
+    game.interact('mo_choat'); skip();
+    check(s.flags.c1 && s.questState('c1_mo') === 'done' && !!game.story.grave, 'đắp mộ, hết Chương 1');
 
     game.interact('quan'); skip();
     check(!hud.minigame, 'chưa có thiếp thì quan không tiếp');
@@ -71,9 +99,6 @@ export async function run(game) {
 
     for (const p of game.pickups.slice()) { game.teleport(p.x, p.z); steps(); skip(); }
     check(s.count('suong') === 5 && s.questState('suong_som') === 'done', 'nhặt đủ 5 giọt sương');
-    game.interact('de_choat'); skip();
-    game.interact('de_choat'); skip();
-    check(s.questState('thoc_choat') === 'done' && s.count('thoc') === 0, 'đưa thóc cho Dế Choắt');
 
     const jar = game.jars[0];
     game.teleport(jar.x, jar.z - 1.5);

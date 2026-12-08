@@ -43,9 +43,10 @@ export class Village {
     this._gate();
     this._secret();
     this._border();
+    this._hang();
     this._wild();
     for (const loc of Object.values(Data.LOCATIONS)) {
-      if (!loc.secret) label(this.g, loc.name, [loc.pos[0], 7.4, loc.pos[1]], 1.0, '#fff1c9');
+      if (!loc.secret) label(this.g, loc.name, [loc.pos[0], 7.6, loc.pos[1] - 2], 0.62, '#fff1c9');
     }
   }
 
@@ -392,6 +393,17 @@ export class Village {
     this.solidBox(x, z, 1.2, 0.8);
     this._tree(x - 5, z, 1.2);
     this._tree(x + 5, z - 1, 1.3);
+  }
+
+  // Hang của Mèn: ụ đất có cửa hang quay về phía bắc (phía làng).
+  _hang() {
+    const [x, z] = Data.HANG_MEN, g = this.g;
+    ball(g, 2.4, '#8a6f45', [x, 0, z + 1.6], [1.25, 0.85, 1]);
+    ball(g, 1.5, '#7fae55', [x + 0.4, 1.3, z + 1.9], [1.3, 0.5, 1]);
+    ball(g, 0.95, '#2a1a10', [x, 0.5, z - 0.35], [1, 1.1, 0.5]);
+    cyl(g, 1.6, 1.6, 0.04, '#b89a66', [x, 0.03, z - 1.6], { flat: true });
+    for (const s of [-1, 1]) ball(g, 0.4, STONE, [x + 1.5 * s, 0.2, z - 0.9]);
+    this.solidCircle(x, z + 1.6, 2.3);
   }
 
   // Cây viền, không cản đường (ranh giới do Data.AREAS giữ).

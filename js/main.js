@@ -9,6 +9,7 @@ import { label, ball } from './builder.js';
 import { Hud } from './hud.js';
 import { GAMES } from './minigames.js';
 import { Combat } from './combat.js';
+import { Story } from './story.js';
 
 const SKILLS = { kick: 0.45, dash: 2.0, chirp: 5.0 };
 const SPEED = 7;
@@ -22,6 +23,7 @@ class Game {
     this._scene();
     this.village = new Village(this.scene);
     this._actors();
+    this.story = new Story(this);
     this.time = 0;
     this.hp = this.maxHp();
     this.lastHit = -99;
@@ -37,12 +39,9 @@ class Game {
     document.getElementById('loading').remove();
     if (!this.state.flags.intro) {
       this.state.flags.intro = true;
-      this.hud.say([
-        ['Dế Mèn', 'Làng Bờ Ruộng đây rồi. Nghe nói Quan Bọ Ngựa ở trấn này thu cả thuế sương của dân.'],
-        ['Dế Mèn', 'Để xem cái càng của quan nhanh, hay cái đầu của Mèn này nhanh hơn. Trước hết ra đình chào cụ Kiến đã.'],
-      ], () => this.state.startQuest('ra_mat'));
-    } else if (this.state.questState('ra_mat') === '') {
-      this.state.startQuest('ra_mat');
+      this.story.begin();
+    } else if (this.state.questState('c1_hang') === '') {
+      this.state.startQuest('c1_hang');  // bản lưu cũ, chưa có mạch truyện
     }
     this.renderer.setAnimationLoop(() => this.frame());
   }
@@ -91,15 +90,16 @@ class Game {
       const g = new THREE.Group();
       g.position.set(info.pos[0], 0, info.pos[1]);
       g.add(bug.group);
-      const h = info.kind === 'mantis' ? 3.7 : 2.3;
+      const h = (info.kind === 'mantis' ? 3.1 : 2.55) * info.scale + 0.35;
       label(g, info.name, [0, h, 0], 0.5);
       label(g, info.role, [0, h - 0.46, 0], 0.34, '#f2d9a0');
       const mark = label(g, '!', [0, h + 0.85, 0], 1.1, '#ffd23a');
       this.scene.add(g);
       this.npcs[info.id] = { info, bug, group: g, mark };
-      this.village.solidCircle(info.pos[0], info.pos[1], 0.7 * info.scale);
+      this.village.solidCircle(info.pos[0], info.pos[1], 0.7 * info.scale, 'npc_' + info.id);
       this.spots.push({ id: info.id, pos: info.pos, radius: 3.4, title: info.name, hint: info.role });
     }
+    this.spots.push({ id: 'hang_men', pos: [Data.HANG_MEN[0], Data.HANG_MEN[1] - 1.2], radius: 3.0, title: 'Hang Dế Mèn', hint: 'Nhà của Mèn' });
     this.spots.push({ id: 'chest', pos: Data.CHEST, radius: 2.6, title: 'Rương cũ', hint: 'Ai giấu ở đây nhỉ?' });
     this.spots.push({ id: 'gate', pos: Data.GATE, radius: 4.0, title: 'Cổng sang ' + Data.NEXT_TRAN, hint: 'Cần ấn của trấn này' });
 
@@ -132,6 +132,7 @@ class Game {
       if (e.repeat) return;
       this.keys.add(e.code);
       if (this.hud.minigame) { this.hud.minigame.key(e.code); if (e.code === 'Space') e.preventDefault(); return; }
+      if (this.hud.choice && /^(Digit|Numpad)[1-9]$/.test(e.code)) { this.hud.choose(Number(e.code.slice(-1)) - 1); return; }
       if (e.code === 'KeyE' || e.code === 'Enter') {
         if (this.hud.rewardActive()) this.hud.closeReward();
         else if (this.hud.dialogueActive()) this.hud.advance();
@@ -147,6 +148,12 @@ class Game {
   }
 
   blocked() { return this.hud.blocking(); }
+
+  // Thêm, thay hoặc gỡ (spot = null) một điểm tương tác.
+  setSpot(id, spot) {
+    this.spots = this.spots.filter((sp) => sp.id !== id);
+    if (spot) this.spots.push(spot);
+  }
   playerPos() { return [this.player.x, this.player.z]; }
   nameOf(id) { return Data.NPCS.find((n) => n.id === id)?.name || id; }
 
@@ -155,6 +162,7 @@ class Game {
     const s = this.state;
     if (this.seenLevel !== s.level) { this.seenLevel = s.level; this.hp = this.maxHp(); }
     if (this.wearing !== s.costume) { this.wearing = s.costume; this.men.setCostume(s.costume); }
+    this.story.sync();
     const hasAll = s.count('thiep_chu') > 0 && s.count('thiep_cho') > 0 && s.count('thiep_ben') > 0;
     const started = s.questState('ra_mat') === 'done';
     const marks = {
@@ -163,7 +171,7 @@ class Game {
       co_buom: started && s.questState('cho_que') !== 'done',
       chu_gong: started && s.questState('ben_nuoc') !== 'done',
       quan: hasAll && !s.badges.length,
-      de_choat: s.questState('thoc_choat') !== 'done',
+      de_choat: this.story.choatMark(),
     };
     for (const id in this.npcs) this.npcs[id].mark.visible = !!marks[id];
   }
@@ -183,6 +191,7 @@ class Game {
     this._movePlayer(dt);
     this.village.update(dt, this.time);
     if (!this.blocked()) {
+      this.story.update(dt);
       this.combat.update(dt);
       if (this.time - this.lastHit > 5 && this.hp < this.maxHp()) this.hp = Math.min(this.maxHp(), this.hp + this.maxHp() * 0.06 * dt);
     }
@@ -452,6 +461,7 @@ class Game {
   }
 
   interact(id) {
+    if (this.story.interact(id)) return;
     if (id === 'cu_kien') this._kien();
     else if (id === 'quan') this._quan();
     else if (id === 'de_choat') this._choat();
@@ -465,7 +475,7 @@ class Game {
     if (s.questState('ra_mat') !== 'done') {
       s.startQuest('ra_mat');
       hud.say([
-        ['Cụ Kiến', 'A, cậu Mèn! Nghe tiếng cậu đã lâu. Làng đang khổ vì Quan Bọ Ngựa thu thuế sương, mỗi nhà ba giọt một sáng.'],
+        ['Cụ Kiến', 'A, cậu Mèn! Cậu vốn nhanh trí nhất xóm, giúp làng một việc nhé. Làng đang khổ vì Quan Bọ Ngựa thu thuế sương, mỗi nhà ba giọt một sáng.'],
         ['Cụ Kiến', 'Quan chỉ tiếp kẻ có đủ ba thiếp tiến cử: của thầy Ve Sầu ở trường, cô Bướm ngoài chợ, chú Gọng Vó dưới bến.'],
         ['Dế Mèn', 'Ba thiếp à? Cụ cứ để cháu. Xong cháu sẽ vào phủ hỏi quan vài câu cho ra nhẽ.'],
       ], () => {

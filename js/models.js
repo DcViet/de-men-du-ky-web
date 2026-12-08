@@ -16,6 +16,7 @@ export const SLOTS = {
   chu_gong: { fit: 'height', size: 1.7, name: 'Chú Gọng Vó' },
   quan: { fit: 'height', size: 2.3, name: 'Quan Bọ Ngựa' },
   de_choat: { fit: 'height', size: 1.4, name: 'Dế Choắt' },
+  chi_coc: { fit: 'height', size: 2.4, name: 'Chị Cốc' },
   linh_gac: { fit: 'height', size: 2.1, name: 'Lính gác bọ hung' },
   bo_xit: { fit: 'height', size: 1.0, name: 'Bọ Xít (quái)' },
   nhen: { fit: 'height', size: 1.3, name: 'Nhện Rừng (quái)' },

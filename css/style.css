@@ -32,6 +32,13 @@ button { font-family: inherit; font-size: 16px; cursor: pointer; pointer-events:
   background: radial-gradient(circle at 35% 30%, #a8672f, #5a3418); border: 3px solid var(--cream);
 }
 #who { font-weight: 700; font-size: 19px; color: var(--cream); }
+#choices { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+#choices:empty { display: none; }
+#choices button {
+  text-align: left; padding: 10px 14px; border-radius: 10px; border: 2px solid var(--gold); background: #4a321c; color: var(--cream);
+  font-weight: 700; font-size: 16px;
+}
+#choices button:hover { background: #6a4826; }
 #hp { position: relative; width: 210px; height: 18px; margin-top: 6px; border-radius: 9px; background: rgba(0,0,0,.5); overflow: hidden; }
 #hp-fill { height: 100%; width: 100%; border-radius: 9px; background: linear-gradient(#ff7a6a, #d6312b); transition: width .15s; }
 #hp-text { position: absolute; inset: 0; text-align: center; font-size: 12px; line-height: 18px; font-weight: 800; color: #fff; text-shadow: 0 1px 2px #000; }

@@ -4,7 +4,7 @@ Game phiêu lưu 3D chạy thẳng trên trình duyệt, viết bằng Three.js,
 
 Chơi: https://dcviet.github.io/de-men-du-ky-web/
 
-Dế Mèn vào vai "trạng": dạo làng, giúp dân, chơi mini-game, gom ba thiếp tiến cử rồi vào phủ đấu trí với Quan Bọ Ngựa để lấy ấn của trấn. Nhân vật Dế Mèn lấy cảm hứng từ truyện của Tô Hoài (còn bản quyền); đây là bản thử nghiệm phi thương mại, lời thoại viết mới.
+Game phiêu lưu, giải đố đi theo các chương của truyện. Chương 1 "Bài học đầu đời": Mèn đào hang, coi thường Dế Choắt, trêu chị Cốc và nhận bài học đầu tiên. Nhân vật được nhân hoá (dáng người, có áo quần). Việc phụ: đấu trí với Quan Bọ Ngựa trong làng, đánh quái ở Bãi Cỏ Hoang ngoài cổng nam. Nhân vật Dế Mèn lấy cảm hứng từ truyện của Tô Hoài (còn bản quyền); đây là bản thử nghiệm phi thương mại, lời thoại viết mới.
 
 | Việc | Phím | Cảm ứng |
 |---|---|---|
@@ -35,6 +35,7 @@ Thả tệp `.glb` đúng tên (ví dụ `men.glb`, `dinh.glb`, `cay.glb`) vào 
 | `js/state.js` | Tiến trình, thưởng, thành tựu, lưu vào localStorage |
 | `js/builder.js`, `js/bugs.js`, `js/village.js` | Hình 3D dựng từ khối cơ bản, dùng khi ô chưa có model |
 | `js/models.js`, `assets/models/` | Nạp model `.glb` thay khối dựng sẵn. Xem `assets/models/README.md` |
+| `js/story.js` | Mạch truyện chính theo chương (hiện có Chương 1) |
 | `js/combat.js` | Quái, trùm, giọt mật hồi sức. Chỉ số ở `ENEMIES`, chỗ đứng ở `CAMPS` trong `data.js` |
 | `js/minigames.js` | Khung mini-game và 3 trò: Giải đố, Lật hình, Nhảy lá sen |
 | `js/hud.js`, `css/style.css` | Giao diện HTML: HUD, joystick, nút chiêu, 6 bảng |

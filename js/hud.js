@@ -100,7 +100,7 @@ export class Hud {
     $('stats').innerHTML = `<span>Xu <b>${s.coins}</b></span><span>Ấn <b>${s.badges.length}/1</b></span><span>Khám phá <b>${s.discovered.length}/${Object.keys(Data.LOCATIONS).length}</b></span>`;
     const tracked = s.trackedQuest();
     const progress = tracked === 'bai_co' ? ` (${Math.min(Data.HUNT_GOAL, s.totalKills())}/${Data.HUNT_GOAL})` : '';
-    $('tracker').textContent = tracked ? 'Nhiệm vụ: ' + Data.QUESTS[tracked].goal + progress : s.badges.length ? 'Việc làng đã xong. Ra cổng nam khám phá Bãi Cỏ Hoang.' : 'Đi dạo quanh làng, tìm việc mới.';
+    $('tracker').textContent = tracked ? 'Nhiệm vụ: ' + Data.QUESTS[tracked].goal + progress : s.flags.c1 ? 'Chương 2 đang được viết. Việc phụ: gặp cụ Kiến ở đình, hoặc ra cổng nam.' : 'Đi dạo quanh làng, tìm việc mới.';
     if (this.currentTab && !$('panel').classList.contains('hidden')) this.fillPanel();
   }
 
@@ -175,14 +175,35 @@ export class Hud {
     this._nextLine();
   }
 
+  // Một dòng là [người nói, câu], hoặc câu hỏi {who, text, options, onPick(i)}.
+  // onPick có thể trả về các dòng chen vào ngay sau câu hỏi.
   _nextLine() {
-    const [who, text] = this.lines.shift();
+    const line = this.lines.shift();
+    const [who, text] = Array.isArray(line) ? line : [line.who, line.text];
     $('speaker').textContent = who;
     $('line').textContent = text;
+    this.choice = Array.isArray(line) ? null : line;
+    $('more').style.display = this.choice ? 'none' : '';
+    $('choices').replaceChildren(...(this.choice ? line.options.map((t, i) => {
+      const b = document.createElement('button');
+      b.textContent = `${i + 1}. ${t}`;
+      b.onclick = (e) => { e.stopPropagation(); this.choose(i); };
+      return b;
+    }) : []));
+  }
+
+  choose(i) {
+    const c = this.choice;
+    if (!c || i >= c.options.length) return;
+    this.choice = null;
+    $('choices').replaceChildren();
+    const extra = c.onPick ? c.onPick(i) : null;
+    if (Array.isArray(extra)) this.lines.unshift(...extra);
+    this.advance();
   }
 
   advance() {
-    if (!this.dialogueActive()) return;
+    if (!this.dialogueActive() || this.choice) return;
     if (this.lines.length) { this._nextLine(); return; }
     $('dialogue').classList.add('hidden');
     const done = this.onDone;
@@ -239,9 +260,10 @@ export class Hud {
           if (!st) continue;
           any = true;
           const q = Data.QUESTS[id];
-          html += `<div class="row ${st === 'done' ? 'done' : ''}"><div><b>${st === 'done' ? '✔ ' : ''}${esc(q.name)}</b><span class="tag">${q.main ? 'Chính' : 'Phụ'}</span><small>${esc(q.goal)}</small></div></div>`;
+          html += `<div class="row ${st === 'done' ? 'done' : ''}"><div><b>${st === 'done' ? '✔ ' : ''}${esc(q.name)}</b><span class="tag">${q.main ? 'Truyện' : 'Phụ'}</span><small>${esc(q.goal)}</small></div></div>`;
         }
-        if (!any) html = '<div class="note">Chưa có nhiệm vụ. Hãy tới gặp cụ Kiến trước Đình làng.</div>';
+        if (!any) html = '<div class="note">Chưa có nhiệm vụ.</div>';
+        html += '<div class="note">Việc phụ trong làng: gặp cụ Kiến ở Đình làng để lo chuyện Quan Bọ Ngựa. Ngoài làng: ra cổng nam.</div>';
         html += `<div class="note">Việc mỗi ngày: điểm danh với cụ Kiến ở Đình làng (+15 xu). ${s.daily === today() ? 'Hôm nay đã điểm danh.' : 'Hôm nay chưa điểm danh.'}</div>`;
         break;
       }

@@ -12,13 +12,17 @@ export const AREAS = [{ x0: -42, x1: 42, z0: -30, z1: 30 }, { x0: 1.5, x1: 6.5, 
 export const BOUNDS = { x0: -104, x1: 104, z0: -32, z1: 116 };
 export const SOUTH_GATE = [4, 30.5];
 export const BOSS_POS = [0, 104];
-export const START = [0, 3];
+export const HANG_MEN = [-19, 25];
+export const COC_POS = [16.5, 19];
+export const GRAVE = [-7, 27];
+export const START = [-19, 21];
 export const GATE = [41, 0];
 export const CHEST = [0, -24];
 export const POND = [27, 19];
 
 // pos = [x, z]
 export const LOCATIONS = {
+  hang_men: { name: 'Hang Dế Mèn', pos: HANG_MEN, use: 'Nhà của Mèn, vào nghỉ để hồi sức' },
   dinh: { name: 'Đình làng', pos: [0, -14], use: 'Nhận việc làng, điểm danh mỗi ngày' },
   phu: { name: 'Phủ Trấn', pos: [26, -14], use: 'Đấu trí với Quan Bọ Ngựa' },
   truong: { name: 'Trường học', pos: [-26, -14], use: 'Giải đố cùng thầy Ve Sầu' },
@@ -41,14 +45,21 @@ export const NPCS = [
   { id: 'de_choat', kind: 'cricket', name: 'Dế Choắt', role: 'Hàng xóm', pos: [-2, 16.5], color: '#b59b6a', scale: 0.75 },
 ];
 
-export const QUEST_ORDER = ['ra_mat', 'chu_thay', 'cho_que', 'ben_nuoc', 'dau_tri', 'thoc_choat', 'suong_som', 'bai_co', 'nhen_chua'];
+export const QUEST_ORDER = ['c1_hang', 'c1_choat', 'c1_coc', 'c1_tron', 'c1_loi_cuoi', 'c1_mo', 'ra_mat', 'chu_thay', 'cho_que', 'ben_nuoc', 'dau_tri', 'thoc_choat', 'suong_som', 'bai_co', 'nhen_chua'];
 export const HUNT_GOAL = 8;
+// main: true là mạch truyện theo chương; còn lại là việc phụ.
 export const QUESTS = {
-  ra_mat: { name: 'Ra mắt làng', goal: 'Gặp cụ Kiến trước Đình làng', main: true },
-  chu_thay: { name: 'Chữ thầy Ve', goal: 'Thắng trò Giải đố ở Trường học', main: true },
-  cho_que: { name: 'Tinh mắt chợ quê', goal: 'Thắng trò Lật hình ở Chợ quê', main: true },
-  ben_nuoc: { name: 'Nhanh chân bến nước', goal: 'Thắng trò Nhảy lá sen ở Bến nước', main: true },
-  dau_tri: { name: 'Đấu trí Quan Bọ Ngựa', goal: 'Mang 3 thiếp tới Phủ Trấn và thắng Quan', main: true },
+  c1_hang: { name: 'Chương 1: Hang của Mèn', goal: 'Về hang ở góc tây nam làng và đào cho thật sâu', main: true },
+  c1_choat: { name: 'Chương 1: Người hàng xóm', goal: 'Sang nhà Dế Choắt ở phía nam sân đình', main: true },
+  c1_coc: { name: 'Chương 1: Chiều bên bến nước', goal: 'Ra bến nước phía đông nam xem chị Cốc', main: true },
+  c1_tron: { name: 'Chương 1: Chạy!', goal: 'Chạy về hang của Mèn ở góc tây nam làng, đừng để chị Cốc bắt kịp', main: true },
+  c1_loi_cuoi: { name: 'Chương 1: Lời trăng trối', goal: 'Sang xem Dế Choắt ra sao', main: true },
+  c1_mo: { name: 'Chương 1: Bài học đầu đời', goal: 'Đưa Choắt ra bãi cỏ xanh cạnh nhà, đắp mộ', main: true },
+  ra_mat: { name: 'Ra mắt làng', goal: 'Gặp cụ Kiến trước Đình làng', main: false },
+  chu_thay: { name: 'Chữ thầy Ve', goal: 'Thắng trò Giải đố ở Trường học', main: false },
+  cho_que: { name: 'Tinh mắt chợ quê', goal: 'Thắng trò Lật hình ở Chợ quê', main: false },
+  ben_nuoc: { name: 'Nhanh chân bến nước', goal: 'Thắng trò Nhảy lá sen ở Bến nước', main: false },
+  dau_tri: { name: 'Đấu trí Quan Bọ Ngựa', goal: 'Mang 3 thiếp tới Phủ Trấn và thắng Quan', main: false },
   thoc_choat: { name: 'Thóc cho Choắt', goal: 'Nhặt 3 hạt thóc ở ruộng phía tây, mang cho Dế Choắt', main: false },
   suong_som: { name: 'Sương sớm', goal: 'Tìm 5 giọt sương giấu quanh làng (dùng chiêu Gáy để soi)', main: false },
   bai_co: { name: 'Dẹp yên bãi cỏ', goal: 'Hạ 8 con quái ở Bãi Cỏ Hoang', main: false },

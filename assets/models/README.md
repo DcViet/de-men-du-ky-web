@@ -20,6 +20,7 @@ Thả tệp `.glb` vào thư mục này, đặt tên theo bảng dưới, là ga
 | `chu_gong.glb` | Chú Gọng Vó | cao 1,7 |
 | `quan.glb` | Quan Bọ Ngựa | cao 2,3 (game nhân thêm 1,5) |
 | `de_choat.glb` | Dế Choắt | cao 1,4 (game nhân 0,75) |
+| `chi_coc.glb` | Chị Cốc (Chương 1) | cao 2,4 (game nhân 1,7) |
 | `linh_gac.glb` | Hai lính gác cổng phủ | cao 2,1 |
 | `bo_xit.glb` | Quái Bọ Xít | cao 1,0 |
 | `nhen.glb` | Quái Nhện Rừng | cao 1,3 |
