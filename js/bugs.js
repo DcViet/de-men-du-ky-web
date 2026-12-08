@@ -1,13 +1,14 @@
-// Mô hình côn trùng dựng từ khối cơ bản. Mặt quay về +Z.
+// Mô hình côn trùng: dùng model .glb nếu ô (slot) có, không thì dựng từ khối cơ bản. Mặt quay về +Z.
 // kind: cricket, ant, mantis, butterfly, cicada, strider, beetle
 import * as THREE from 'three';
 import { box, ball, cyl, limb, mat } from './builder.js';
+import * as Models from './models.js';
 
 const shade = (color, k) => '#' + new THREE.Color(color).multiplyScalar(k).getHexString();
 const tint = (color, k) => '#' + new THREE.Color(color).lerp(new THREE.Color('#ffffff'), k).getHexString();
 
 export class Bug {
-  constructor(kind, color) {
+  constructor(kind, color, slot) {
     this.kind = kind;
     this.color = color;
     this.group = new THREE.Group();
@@ -20,10 +21,35 @@ export class Bug {
     this.costume = null;
     this.moving = false;
     this.t = Math.random() * 6;
-    (this['_' + kind] || this._cricket).call(this);
+    const model = slot && Models.make(slot);
+    if (model) this._fromModel(model);
+    else (this['_' + kind] || this._cricket).call(this);
+  }
+
+  _fromModel(model) {
+    this.body.add(model);
+    const { height, depth } = model.userData;
+    this.headR = height * 0.2;
+    this.head = [0, height * 0.8, depth * 0.2];
+    const clips = Models.pickClips(model);
+    if (!clips) return;
+    this.mixer = new THREE.AnimationMixer(model);
+    this.actions = { idle: clips.idle && this.mixer.clipAction(clips.idle), walk: this.mixer.clipAction(clips.walk) };
+    this.current = null;
+  }
+
+  _animate(dt) {
+    const next = this.moving ? this.actions.walk : this.actions.idle;
+    if (next !== this.current) {
+      if (this.current) this.current.fadeOut(0.2);
+      if (next) next.reset().fadeIn(0.2).play();
+      this.current = next;
+    }
+    this.mixer.update(dt);
   }
 
   update(dt) {
+    if (this.mixer) { this._animate(dt); return; }
     this.t += dt * (this.moving ? 12 : 2.5);
     this.body.position.y = Math.abs(Math.sin(this.t)) * (this.moving ? 0.07 : 0.03);
     this.legs.forEach((leg, i) => { leg.rotation.x = this.moving ? Math.sin(this.t + i * Math.PI) * 0.55 : 0; });

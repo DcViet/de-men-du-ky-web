@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import * as Data from './data.js';
 import { box, ball, cyl, limb, roof, label, mat } from './builder.js';
 import { Bug } from './bugs.js';
+import * as Models from './models.js';
 
 const WALL = '#efe2c0', WOOD = '#7a4a2a', TILE = '#a8442f', TILE_DARK = '#8a3626', STRAW = '#d1a852';
 const STONE = '#9a968c', PATH = '#dcc48f', RED = '#b02a1e';
@@ -45,6 +46,15 @@ export class Village {
     for (const loc of Object.values(Data.LOCATIONS)) {
       if (!loc.secret) label(this.g, loc.name, [loc.pos[0], 7.4, loc.pos[1]], 1.0, '#fff1c9');
     }
+  }
+
+  // Đặt model .glb vào ô nếu có; trả null để bên gọi dựng bằng khối.
+  _model(slot, x, z, size) {
+    const m = Models.make(slot, { size });
+    if (!m) return null;
+    m.position.set(x, 0, z);
+    this.g.add(m);
+    return m;
   }
 
   solidBox(x, z, w, d, id) { this.colliders.push({ x, z, w, d, id }); }
@@ -111,8 +121,10 @@ export class Village {
     this._path([0, 0], [40, 0]);
   }
 
-  _house(pos, w, d, h, wall, roofColor) {
+  _house(pos, w, d, h, wall, roofColor, slot = 'nha') {
     const [x, z] = pos, g = this.g;
+    this.solidBox(x, z, w + 0.4, d + 0.4);
+    if (this._model(slot, x, z, w + 1.6)) return;
     box(g, [w + 0.8, 0.3, d + 0.8], STONE, [x, 0.15, z]);
     box(g, [w, h, d], wall, [x, 0.3 + h / 2, z]);
     const rh = h * 0.8;
@@ -123,11 +135,11 @@ export class Village {
       box(g, [0.7, 0.6, 0.1], '#5a3a22', [x + w * 0.3 * s, 0.3 + h * 0.6, z + d / 2 + 0.03]);
       cyl(g, 0.1, 0.1, h, WOOD, [x + (w / 2 + 0.2) * s, 0.3 + h / 2, z + d / 2 + 0.5]);
     }
-    this.solidBox(x, z, w + 0.4, d + 0.4);
   }
 
   _lantern(x, z) {
     const g = this.g;
+    if (this._model('den_long', x, z)) return;
     cyl(g, 0.06, 0.08, 2.4, WOOD, [x, 1.2, z]);
     box(g, [0.7, 0.07, 0.07], WOOD, [x + 0.3, 2.35, z]);
     ball(g, 0.24, '#e8402a', [x + 0.6, 2.05, z], [1, 1.25, 1], { glow: true });
@@ -137,25 +149,29 @@ export class Village {
 
   _tree(x, z, s = 1) {
     const g = this.g;
+    this.solidCircle(x, z, 0.5 * s);
+    if (this._model('cay', x, z, 4.6 * s)) return;
     cyl(g, 0.22 * s, 0.36 * s, 2.2 * s, '#6b4a2a', [x, 1.1 * s, z]);
     ball(g, 1.5 * s, '#3f8a3a', [x, 3.0 * s, z]);
     ball(g, 1.1 * s, '#4f9e45', [x + 0.8 * s, 3.6 * s, z + 0.3 * s]);
     ball(g, 1.0 * s, '#62b254', [x - 0.7 * s, 3.8 * s, z - 0.2 * s]);
-    this.solidCircle(x, z, 0.5 * s);
   }
 
   _bamboo(x, z) {
     const r = this.rand;
+    this.solidCircle(x, z, 0.9);
+    if (this._model('tre', x, z)) return;
     for (let i = 0; i < 5; i++) {
       const ox = r(-0.6, 0.6), oz = r(-0.6, 0.6), h = r(4, 6);
       cyl(this.g, 0.07, 0.1, h, '#7fae3e', [x + ox, h / 2, z + oz]);
       ball(this.g, 0.55, '#5f9a3e', [x + ox + 0.2, h, z + oz], [1.3, 0.5, 1]);
     }
-    this.solidCircle(x, z, 0.9);
   }
 
   _dinh(pos) {
     const [x, z] = pos, g = this.g, w = 12, d = 6;
+    this.solidBox(x, z, w + 0.6, d + 0.6);
+    if (this._model('dinh', x, z + 0.6)) return;
     box(g, [w + 3, 0.6, d + 4], STONE, [x, 0.3, z + 0.6]);
     box(g, [5, 0.3, 1.6], '#b0aca0', [x, 0.15, z + d / 2 + 3.0]);
     box(g, [w, 3.2, d], '#8c3a26', [x, 2.2, z]);
@@ -174,7 +190,6 @@ export class Village {
       cyl(g, 0.3, 0.4, 1.2, '#84807a', [x + 4.2 * s, 0.6, z + d / 2 + 4.2]);
       ball(g, 0.3, '#f2c94c', [x + 4.2 * s, 1.4, z + d / 2 + 4.2], [1, 1, 1], { glow: true });
     }
-    this.solidBox(x, z, w + 0.6, d + 0.6);
   }
 
   _fence(a, b) {
@@ -187,14 +202,16 @@ export class Village {
 
   _phu(pos) {
     const [x, z] = pos, g = this.g, w = 10, d = 6;
-    box(g, [w + 2, 0.5, d + 2], STONE, [x, 0.25, z]);
-    box(g, [w, 3.4, d], '#e8b84a', [x, 2.2, z]);
-    roof(g, w + 3.0, 2.6, d + 3.6, '#8a2f22', [x, 3.9, z]);
-    box(g, [w + 3.2, 0.22, 0.34], '#3a2a22', [x, 6.5, z]);
-    box(g, [2.4, 2.6, 0.1], '#7a1f1a', [x, 1.8, z + d / 2 + 0.04]);
-    for (const s of [-1, 1]) {
-      cyl(g, 0.24, 0.28, 3.4, RED, [x + 2.0 * s, 2.2, z + d / 2 + 0.5]);
-      box(g, [1.4, 1.1, 0.1], '#5a3a22', [x + 3.6 * s, 2.4, z + d / 2 + 0.04]);
+    if (!this._model('phu', x, z)) {
+      box(g, [w + 2, 0.5, d + 2], STONE, [x, 0.25, z]);
+      box(g, [w, 3.4, d], '#e8b84a', [x, 2.2, z]);
+      roof(g, w + 3.0, 2.6, d + 3.6, '#8a2f22', [x, 3.9, z]);
+      box(g, [w + 3.2, 0.22, 0.34], '#3a2a22', [x, 6.5, z]);
+      box(g, [2.4, 2.6, 0.1], '#7a1f1a', [x, 1.8, z + d / 2 + 0.04]);
+      for (const s of [-1, 1]) {
+        cyl(g, 0.24, 0.28, 3.4, RED, [x + 2.0 * s, 2.2, z + d / 2 + 0.5]);
+        box(g, [1.4, 1.1, 0.1], '#5a3a22', [x + 3.6 * s, 2.4, z + d / 2 + 0.04]);
+      }
     }
     this.solidBox(x, z, w + 0.6, d + 0.6);
     // Tường rào, chừa cổng phía nam
@@ -211,7 +228,7 @@ export class Village {
       cyl(g, 0.06, 0.08, 5.0, WOOD, [fx, 2.5, fz]);
       box(g, [1.4, 0.9, 0.05], '#d6312b', [fx + 0.75, 4.4, fz]);
       box(g, [0.5, 0.3, 0.06], '#f2c94c', [fx + 0.75, 4.4, fz]);
-      const guard = new Bug('beetle', '#34507a');
+      const guard = new Bug('beetle', '#34507a', 'linh_gac');
       guard.group.position.set(x + 3.6 * s, 0, z1 + 1.0);
       g.add(guard.group);
       this.bugs.push(guard);
@@ -225,9 +242,11 @@ export class Village {
 
   _truong(pos) {
     const [x, z] = pos, g = this.g;
-    this._house(pos, 8, 5, 2.6, WALL, STRAW);
-    box(g, [3.4, 0.8, 0.12], '#2b1d12', [x, 3.25, z + 3.3]);
-    label(g, 'TRƯỜNG LÀNG', [x, 3.25, z + 3.45], 0.5, '#f2c94c');
+    this._house(pos, 8, 5, 2.6, WALL, STRAW, 'truong');
+    if (!Models.has('truong')) {
+      box(g, [3.4, 0.8, 0.12], '#2b1d12', [x, 3.25, z + 3.3]);
+      label(g, 'TRƯỜNG LÀNG', [x, 3.25, z + 3.45], 0.5, '#f2c94c');
+    }
     for (let i = 0; i < 4; i++) {
       const px = x - 3 + (i % 2) * 6, pz = z + 4.8 + Math.floor(i / 2) * 1.6;
       box(g, [1.3, 0.1, 0.7], '#96643c', [px, 0.5, pz]);
@@ -241,6 +260,8 @@ export class Village {
 
   _stall(x, z, cloth, goods) {
     const g = this.g;
+    this.solidBox(x, z, 2.8, 1.6);
+    if (this._model('sap_cho', x, z)) return;
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
       const h = sz < 0 ? 2.4 : 2.0;
       cyl(g, 0.07, 0.07, h, WOOD, [x + 1.3 * sx, h / 2, z + sz]);
@@ -251,7 +272,6 @@ export class Village {
     stripe.rotation.x = 0.16;
     box(g, [2.6, 0.8, 1.2], '#96643c', [x, 0.4, z]);
     for (let i = 0; i < 5; i++) ball(g, 0.2, i % 2 ? '#fff0b0' : goods, [x - 0.9 + i * 0.45, 0.95, z + this.rand(-0.3, 0.3)]);
-    this.solidBox(x, z, 2.8, 1.6);
   }
 
   _cho(pos) {
@@ -316,18 +336,22 @@ export class Village {
     cyl(g, 5.5, 5.5, 0.05, '#e6d2a4', [0, 0.05, 0], { flat: true });
     // Cây đa đầu làng
     const tx = 7.5, tz = 5;
-    cyl(g, 0.8, 1.2, 3.2, '#6b4a2a', [tx, 1.6, tz]);
-    ball(g, 3.4, '#3f8a3a', [tx, 5.2, tz]);
-    ball(g, 2.4, '#4f9e45', [tx + 2.2, 5.8, tz + 0.8]);
-    ball(g, 2.2, '#62b254', [tx - 2.0, 6.0, tz - 0.6]);
-    for (let i = 0; i < 5; i++) cyl(g, 0.04, 0.04, 2.6, '#5a3d22', [tx + r(-2.4, 2.4), 2.6, tz + r(-1.6, 1.6)]);
+    if (!this._model('cay_da', tx, tz)) {
+      cyl(g, 0.8, 1.2, 3.2, '#6b4a2a', [tx, 1.6, tz]);
+      ball(g, 3.4, '#3f8a3a', [tx, 5.2, tz]);
+      ball(g, 2.4, '#4f9e45', [tx + 2.2, 5.8, tz + 0.8]);
+      ball(g, 2.2, '#62b254', [tx - 2.0, 6.0, tz - 0.6]);
+      for (let i = 0; i < 5; i++) cyl(g, 0.04, 0.04, 2.6, '#5a3d22', [tx + r(-2.4, 2.4), 2.6, tz + r(-1.6, 1.6)]);
+    }
     this.solidCircle(tx, tz, 1.3);
     // Giếng làng
     const wx = -6, wz = -2.5;
-    cyl(g, 1.0, 1.1, 0.9, STONE, [wx, 0.45, wz]);
-    cyl(g, 0.8, 0.8, 0.06, '#3f7fb0', [wx, 0.88, wz], { flat: true });
-    for (const s of [-1, 1]) cyl(g, 0.07, 0.07, 2.2, WOOD, [wx + s, 1.1, wz]);
-    roof(g, 2.8, 0.7, 1.8, STRAW, [wx, 2.2, wz]);
+    if (!this._model('gieng', wx, wz)) {
+      cyl(g, 1.0, 1.1, 0.9, STONE, [wx, 0.45, wz]);
+      cyl(g, 0.8, 0.8, 0.06, '#3f7fb0', [wx, 0.88, wz], { flat: true });
+      for (const s of [-1, 1]) cyl(g, 0.07, 0.07, 2.2, WOOD, [wx + s, 1.1, wz]);
+      roof(g, 2.8, 0.7, 1.8, STRAW, [wx, 2.2, wz]);
+    }
     this.solidCircle(wx, wz, 1.2);
     for (const [x, z] of [[4, -4.2], [-4, 4.2], [10, -8.2], [-10, -8.2], [-18, -8.2], [18, -8.2], [20, 1.6], [32, 1.6]]) this._lantern(x, z);
   }
@@ -373,6 +397,7 @@ export class Village {
     const greens = ['#3f8a3a', '#4f9e45', '#468f3e'];
     const plant = (x, z) => {
       const s = r(1.0, 1.5);
+      if (this._model('cay', x, z, 5.0 * s)) return;
       cyl(this.g, 0.25 * s, 0.35 * s, 2.0 * s, '#6b4a2a', [x, s, z]);
       ball(this.g, 1.6 * s, greens[Math.floor(r(0, 3))], [x, 3.0 * s, z]);
     };
@@ -398,8 +423,10 @@ export class Pickup {
     this.g = new THREE.Group();
     this.g.position.set(this.x, 0, this.z);
     scene.add(this.g);
-    this.mesh = kind === 'dew'
-      ? ball(this.g, 0.32, '#bfeaff', [0, 0.6, 0], [1, 1.2, 1], { glow: true, opacity: 0.9 })
+    const model = Models.make(kind === 'dew' ? 'suong' : 'thoc');
+    if (model) { model.position.y = 0.6; this.g.add(model); }
+    this.mesh = model || (kind === 'dew')
+      ? model || ball(this.g, 0.32, '#bfeaff', [0, 0.6, 0], [1, 1.2, 1], { glow: true, opacity: 0.9 })
       : ball(this.g, 0.3, '#e8c84a', [0, 0.6, 0], [0.6, 0.6, 1.3], { glow: true });
     this.beam = cyl(this.g, 0.12, 0.12, 14, '#fff2a0', [0, 7.5, 0], { glow: true, opacity: 0.5, flat: true });
     this.beam.visible = false;
@@ -425,11 +452,13 @@ export class Pickup {
 export function makeJar(scene, pos) {
   const g = new THREE.Group();
   g.position.set(pos[0], 0, pos[1]);
+  scene.add(g);
+  const model = Models.make('chum');
+  if (model) { g.add(model); return g; }
   const c = '#9a5a3a';
   cyl(g, 0.32, 0.22, 0.25, '#8a5034', [0, 0.12, 0]);
   ball(g, 0.48, c, [0, 0.6, 0], [1, 1.05, 1]);
   cyl(g, 0.3, 0.26, 0.16, '#aa6a48', [0, 1.08, 0]);
   cyl(g, 0.22, 0.22, 0.02, '#3a2418', [0, 1.17, 0]);
-  scene.add(g);
   return g;
 }

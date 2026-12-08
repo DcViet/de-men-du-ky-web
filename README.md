@@ -22,13 +22,18 @@ node tools/serve.js
 
 Rồi mở http://localhost:8123. Thêm `?test` để tự kiểm (kết quả ở `window.__test` và console), `?nosave` để không lưu tiến trình.
 
+## Thay model 3D
+
+Thả tệp `.glb` đúng tên (ví dụ `men.glb`, `dinh.glb`, `cay.glb`) vào `assets/models/` rồi tải lại trang. Bảng tên và yêu cầu ở [assets/models/README.md](assets/models/README.md).
+
 ## Cấu trúc
 
 | Tệp | Vai trò |
 |---|---|
 | `js/data.js` | Dữ liệu: địa điểm, nhân vật, nhiệm vụ, câu đố, cửa hàng. Thêm Trấn mới ở đây |
 | `js/state.js` | Tiến trình, thưởng, thành tựu, lưu vào localStorage |
-| `js/builder.js`, `js/bugs.js`, `js/village.js` | Hình 3D dựng từ khối cơ bản (chờ model thật) |
+| `js/builder.js`, `js/bugs.js`, `js/village.js` | Hình 3D dựng từ khối cơ bản, dùng khi ô chưa có model |
+| `js/models.js`, `assets/models/` | Nạp model `.glb` thay khối dựng sẵn. Xem `assets/models/README.md` |
 | `js/minigames.js` | Khung mini-game và 3 trò: Giải đố, Lật hình, Nhảy lá sen |
 | `js/hud.js`, `css/style.css` | Giao diện HTML: HUD, joystick, nút chiêu, 6 bảng |
 | `js/main.js` | Vòng lặp, va chạm, kỹ năng, tương tác, thử thách Quan |

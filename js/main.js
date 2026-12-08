@@ -4,6 +4,7 @@ import * as Data from './data.js';
 import { State, today } from './state.js';
 import { Village, Pickup, makeJar } from './village.js';
 import { Bug } from './bugs.js';
+import * as Models from './models.js';
 import { label, ball } from './builder.js';
 import { Hud } from './hud.js';
 import { GAMES } from './minigames.js';
@@ -52,6 +53,8 @@ class Game {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#bfe6f5');
     this.scene.fog = new THREE.Fog('#bfe6f5', 38, 80);
+    this.scene.environment = Models.environment(this.renderer);
+    this.scene.environmentIntensity = 0.5;
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.5, 200);
     this.scene.add(new THREE.HemisphereLight('#fff6e0', '#7a9a5a', 1.5));
     this.sun = new THREE.DirectionalLight('#fff0d0', 2.2);
@@ -78,7 +81,7 @@ class Game {
     this.npcs = {};
     this.spots = [];  // điểm tương tác
     for (const info of Data.NPCS) {
-      const bug = new Bug(info.kind, info.color);
+      const bug = new Bug(info.kind, info.color, info.id);
       bug.group.scale.setScalar(info.scale);
       const g = new THREE.Group();
       g.position.set(info.pos[0], 0, info.pos[1]);
@@ -105,7 +108,7 @@ class Game {
       this.village.solidCircle(p[0], p[1], 0.5, 'jar' + i);
     });
 
-    this.men = new Bug('cricket', '#6b3f1d');
+    this.men = new Bug('cricket', '#6b3f1d', 'men');
     this.player = { x: Data.START[0], z: Data.START[1], fx: 0, fz: 1, dash: 0, kick: 0, angle: 0 };
     this.scene.add(this.men.group);
     // Vòng sáng dưới chân, cho dễ thấy nhân vật mình điều khiển
@@ -513,5 +516,13 @@ function lerpAngle(a, b, t) {
   return a + d * t;
 }
 
+await Models.load();
 window.game = new Game();
+window.models = Models;
+{
+  const { ok, failed, unknown } = Models.report;
+  if (ok.length) window.game.state.toast(`Đã nạp ${ok.length} model: ${ok.join(', ')}`);
+  if (failed.length) window.game.state.toast('Không đọc được: ' + failed.join(', '));
+  if (unknown.length) window.game.state.toast('Tên tệp không khớp ô nào: ' + unknown.join(', '));
+}
 if (params.has('test')) import('./selftest.js').then((m) => m.run(window.game));
