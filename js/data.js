@@ -1,0 +1,146 @@
+// Dữ liệu trò chơi: địa điểm, nhân vật, nhiệm vụ, câu đố, cửa hàng.
+// Thêm Trấn mới = thêm dữ liệu ở đây, không sửa hệ thống.
+
+export const TRAN_NAME = 'Trấn Bờ Ruộng';
+export const BADGE_ID = 'an_bo_ruong';
+export const BADGE_NAME = 'Ấn Trấn Bờ Ruộng';
+export const NEXT_TRAN = 'Trấn Rừng Cỏ';
+export const WORLD = { x: 42, z: 30 };
+export const START = [0, 3];
+export const GATE = [41, 0];
+export const CHEST = [0, -24];
+export const POND = [27, 19];
+
+// pos = [x, z]
+export const LOCATIONS = {
+  dinh: { name: 'Đình làng', pos: [0, -14], use: 'Nhận việc làng, điểm danh mỗi ngày' },
+  phu: { name: 'Phủ Trấn', pos: [26, -14], use: 'Đấu trí với Quan Bọ Ngựa' },
+  truong: { name: 'Trường học', pos: [-26, -14], use: 'Giải đố cùng thầy Ve Sầu' },
+  cho: { name: 'Chợ quê', pos: [-16, 10], use: 'Lật hình tìm cặp với cô Bướm' },
+  ben: { name: 'Bến nước', pos: [20, 13], use: 'Nhảy lá sen với chú Gọng Vó' },
+  nha_choat: { name: 'Nhà Dế Choắt', pos: [-2, 20], use: 'Việc vặt giúp hàng xóm' },
+  bi_mat: { name: 'Hốc đá sau đình', pos: [0, -24], use: 'Chỗ giấu rương', secret: true },
+};
+
+export const NPCS = [
+  { id: 'cu_kien', kind: 'ant', name: 'Cụ Kiến', role: 'Tiên chỉ làng', pos: [0, -8.5], color: '#8a2f1c', scale: 1.0 },
+  { id: 'thay_ve', kind: 'cicada', name: 'Thầy Ve Sầu', role: 'Thầy đồ', pos: [-26, -8.5], color: '#6f8a5a', scale: 1.1 },
+  { id: 'co_buom', kind: 'butterfly', name: 'Cô Bướm', role: 'Bán hàng xén', pos: [-16, 7.5], color: '#e86aa0', scale: 1.0 },
+  { id: 'chu_gong', kind: 'strider', name: 'Chú Gọng Vó', role: 'Lái đò', pos: [18.5, 12.5], color: '#4f6f8f', scale: 1.0 },
+  { id: 'quan', kind: 'mantis', name: 'Quan Bọ Ngựa', role: 'Tri phủ', pos: [26, -8], color: '#3f9b3a', scale: 1.5 },
+  { id: 'de_choat', kind: 'cricket', name: 'Dế Choắt', role: 'Hàng xóm', pos: [-2, 16.5], color: '#b59b6a', scale: 0.75 },
+];
+
+export const QUEST_ORDER = ['ra_mat', 'chu_thay', 'cho_que', 'ben_nuoc', 'dau_tri', 'thoc_choat', 'suong_som'];
+export const QUESTS = {
+  ra_mat: { name: 'Ra mắt làng', goal: 'Gặp cụ Kiến trước Đình làng', main: true },
+  chu_thay: { name: 'Chữ thầy Ve', goal: 'Thắng trò Giải đố ở Trường học', main: true },
+  cho_que: { name: 'Tinh mắt chợ quê', goal: 'Thắng trò Lật hình ở Chợ quê', main: true },
+  ben_nuoc: { name: 'Nhanh chân bến nước', goal: 'Thắng trò Nhảy lá sen ở Bến nước', main: true },
+  dau_tri: { name: 'Đấu trí Quan Bọ Ngựa', goal: 'Mang 3 thiếp tới Phủ Trấn và thắng Quan', main: true },
+  thoc_choat: { name: 'Thóc cho Choắt', goal: 'Nhặt 3 hạt thóc ở ruộng phía tây, mang cho Dế Choắt', main: false },
+  suong_som: { name: 'Sương sớm', goal: 'Tìm 5 giọt sương giấu quanh làng (dùng chiêu Gáy để soi)', main: false },
+};
+
+export const ITEMS = {
+  thiep_chu: 'Thiếp chữ của thầy Ve',
+  thiep_cho: 'Thiếp chợ của cô Bướm',
+  thiep_ben: 'Thiếp bến của chú Gọng Vó',
+  thoc: 'Hạt thóc',
+  suong: 'Giọt sương',
+};
+
+export const GAME_NPCS = {
+  thay_ve: { kind: 'riddle', quest: 'chu_thay', item: 'thiep_chu',
+    intro: ['Ve ve ve... Muốn có thiếp tiến cử lên quan thì phải có chữ.', 'Trả lời câu đố của ta xem nào!'] },
+  co_buom: { kind: 'memory', quest: 'cho_que', item: 'thiep_cho',
+    intro: ['Hàng họ bày ra rồi lại úp vào. Cậu nhớ được chỗ nào với chỗ nào không?', 'Lật đúng hết các cặp thì tôi viết thiếp cho.'] },
+  chu_gong: { kind: 'timing', quest: 'ben_nuoc', item: 'thiep_ben',
+    intro: ['Qua bến này phải nhảy lá sen. Lỡ nhịp là tõm xuống nước!', 'Bấm đúng lúc lá sen trôi tới nhé.'] },
+};
+
+export const SHOP = [
+  { id: 'non_la', name: 'Nón lá', price: 40, desc: 'Che nắng đi chợ' },
+  { id: 'khan_do', name: 'Khăn đỏ', price: 60, desc: 'Quàng cổ cho oai' },
+  { id: 'mu_trang', name: 'Mũ trạng', price: 120, desc: 'Mũ cánh chuồn của bậc trạng' },
+];
+
+export const ACHIEVEMENTS = [
+  { id: 'buoc_dau', name: 'Bước chân đầu tiên', desc: 'Ra mắt cụ Kiến' },
+  { id: 'pha_chum', name: 'Tay đạp chum', desc: 'Đạp vỡ 5 chum sành' },
+  { id: 'tinh_mat', name: 'Mắt sương', desc: 'Tìm đủ 5 giọt sương' },
+  { id: 'thong_lang', name: 'Thuộc làng như lòng bàn chân', desc: 'Khám phá mọi địa điểm, kể cả chỗ bí mật' },
+  { id: 'bac_thay', name: 'Bậc thầy trò chơi', desc: 'Thắng cả 3 trò ở độ khó 3' },
+  { id: 'trang_lang', name: 'Trạng làng', desc: 'Thắng Quan Bọ Ngựa, nhận ấn trấn' },
+];
+
+export const DEW_SPOTS = [[-34, -21], [35, -23], [-37, 27], [37, 26], [11, 26]];
+export const RICE_SPOTS = [[-30, 6], [-34, 15], [-26, 23]];
+export const JAR_SPOTS = [[-12, 14.5], [-20, 15], [-23.5, 9.5], [2, 23.6], [-6, 23], [5.5, -10], [-5.5, -10], [20.5, -6.5], [13.4, 21], [-20, -7]];
+
+// Câu đố dân gian và đố mẹo. correct = vị trí đáp án đúng.
+export const RIDDLES = [
+  { q: 'Vừa bằng hạt đỗ, ăn giỗ cả làng. Là con gì?', a: ['Con ruồi', 'Con kiến', 'Con ong'], correct: 0 },
+  { q: 'Bốn chân mà chỉ ở nhà, khi nào khách đến kéo ra mời ngồi. Là cái gì?', a: ['Cái bàn', 'Cái ghế', 'Cái chõng'], correct: 1 },
+  { q: 'Da trắng muốt, ruột trắng tinh, bạn với học sinh, thích cọ đầu vào bảng. Là gì?', a: ['Cục tẩy', 'Tờ giấy', 'Viên phấn'], correct: 2 },
+  { q: 'Mình tròn mũi nhọn, chẳng phải bò trâu, uống nước ao sâu, lên cày ruộng cạn. Là gì?', a: ['Cái bút mực', 'Cái cày', 'Con cò'], correct: 0 },
+  { q: 'Con gì đập thì sống, không đập thì chết?', a: ['Con muỗi', 'Con tim', 'Con trống'], correct: 1 },
+  { q: 'Hè về áo đỏ như son, hè đi thay lá xanh non mượt mà. Là cây gì?', a: ['Cây gạo', 'Cây bàng', 'Cây phượng'], correct: 2 },
+  { q: 'Quả gì năm múi, cắt ngang ra hình ngôi sao?', a: ['Quả khế', 'Quả na', 'Quả bưởi'], correct: 0 },
+  { q: 'Con gì kêu suốt mùa hè, hết hè lột xác im re trên cành?', a: ['Con dế', 'Con ve sầu', 'Con ếch'], correct: 1 },
+];
+
+const QUAN_TRICKS = [
+  { q: 'Quan hỏi: Con gì càng to lại càng nhỏ?', a: ['Con voi còi', 'Con cua, càng nó to thì thân nó nhỏ', 'Con kiến'], correct: 1 },
+  { q: 'Quan hỏi: Cái gì của ta mà dân dùng nhiều hơn ta?', a: ['Cái tên của quan', 'Cái kiệu của quan', 'Cái ấn của quan'], correct: 0 },
+  { q: 'Quan hỏi: Mười con chim đậu trên cành, ta bắn rơi một con. Trên cành còn mấy con?', a: ['Chín con', 'Một con', 'Không con nào, chúng bay hết'], correct: 2 },
+];
+
+const QUAN_FINAL = [
+  { q: 'Quan gầm lên: Ngươi dám bảo ta thua một con dế à? Mèn đáp thế nào?',
+    a: ['Bẩm không dám, quan lớn nhất trấn ạ.', 'Bẩm, quan chỉ thua cái lý. Mà lý thì của chung cả làng.', 'Thua thì đã sao? Ra sân đấm nhau đi!'], correct: 1 },
+];
+
+export const MEMORY_SYMBOLS = [
+  ['Lúa', '#d6b94a'], ['Sen', '#e58fb0'], ['Tre', '#6aa84f'], ['Nón', '#d9c08a'],
+  ['Trống', '#c0392b'], ['Diều', '#5fa8d3'], ['Cá', '#f08a3c'], ['Đèn', '#f2c94c'],
+];
+
+function shuffled(list) {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+export function gameConfig(kind, difficulty) {
+  if (kind === 'riddle') {
+    const count = 2 + difficulty;
+    return { title: 'Giải đố cùng thầy Ve Sầu', goal: `Trả lời đúng ít nhất ${count - 1} trên ${count} câu`,
+      questions: shuffled(RIDDLES).slice(0, count), need: count - 1, time: 19 - difficulty * 3 };
+  }
+  if (kind === 'memory') {
+    const pairs = 2 + difficulty * 2;
+    return { title: 'Lật hình chợ quê', goal: `Tìm đủ ${pairs} cặp hình trước khi hết giờ`, pairs, time: 30 + pairs * 6 };
+  }
+  const need = difficulty === 1 ? 3 : 4;
+  return { title: 'Nhảy lá sen', goal: `Nhảy trúng lá sen ${need} trên 5 lần`, rounds: 5, need,
+    speed: 0.55 + 0.3 * difficulty, zone: 0.28 - 0.05 * difficulty, action: 'Nhảy!' };
+}
+
+// Thử thách Tri phủ: chuỗi mô-đun mini-game dùng lại, chỉ đổi cấu hình.
+export function quanSteps() {
+  return [
+    { kind: 'riddle',
+      intro: [['Quan Bọ Ngựa', 'Ba cái thiếp quèn mà đòi gặp ta? Được. Trả lời ba câu hỏi của ta, sai hai câu thì nộp gấp đôi thuế sương!']],
+      config: { title: 'Vòng 1: Quan hỏi mẹo', goal: 'Trả lời đúng ít nhất 2 trên 3 câu', questions: QUAN_TRICKS, need: 2, time: 18 } },
+    { kind: 'timing',
+      intro: [['Quan Bọ Ngựa', 'Giỏi mồm thôi! Để xem ngươi né được song đao của ta mấy nhát.'], ['Dế Mèn', '(Càng quan vung chậm lắm. Cứ nhắm đúng lúc mà lách.)']],
+      config: { title: 'Vòng 2: Né song đao', goal: 'Né đúng nhịp 3 trên 5 nhát', rounds: 5, need: 3, speed: 1.1, zone: 0.2, action: 'Né!' } },
+    { kind: 'riddle',
+      intro: [['Quan Bọ Ngựa', 'Hộc... hộc... Ta... ta chưa thua!']],
+      config: { title: 'Vòng 3: Một câu chốt hạ', goal: 'Chọn câu đáp khiến quan hết đường cãi', questions: QUAN_FINAL, need: 1, time: 25 } },
+  ];
+}

@@ -1,9 +1,37 @@
-# Dế Mèn Du Ký — bản web chơi thử
+# Trạng Dế Mèn — Làng Bờ Ruộng
 
-Prototype học tập, phi thương mại, lấy cảm hứng từ truyện *Dế Mèn phiêu lưu ký* của Tô Hoài.
+Game phiêu lưu 3D chạy thẳng trên trình duyệt, viết bằng Three.js, không cần bước build.
 
 Chơi: https://dcviet.github.io/de-men-du-ky-web/
 
-WASD / mũi tên: đi · Space: nhảy · J: đá · E: nói chuyện · 1/2: chọn câu trả lời
+Dế Mèn vào vai "trạng": dạo làng, giúp dân, chơi mini-game, gom ba thiếp tiến cử rồi vào phủ đấu trí với Quan Bọ Ngựa để lấy ấn của trấn. Nhân vật Dế Mèn lấy cảm hứng từ truyện của Tô Hoài (còn bản quyền); đây là bản thử nghiệm phi thương mại, lời thoại viết mới.
 
-Mã nguồn game nằm ở repo riêng; repo này chỉ chứa bản xuất Godot HTML5.
+| Việc | Phím | Cảm ứng |
+|---|---|---|
+| Đi | WASD / mũi tên | Joystick góc trái dưới |
+| Tương tác, qua lời thoại | E / Enter | Nút "Tương tác", chạm khung thoại |
+| Đạp (vỡ chum lấy xu) | J | Nút Đạp |
+| Nhảy lướt | Space | Nút Nhảy |
+| Gáy (soi giọt sương giấu) | K | Nút Gáy |
+
+## Chạy trên máy
+
+```
+node tools/serve.js
+```
+
+Rồi mở http://localhost:8123. Thêm `?test` để tự kiểm (kết quả ở `window.__test` và console), `?nosave` để không lưu tiến trình.
+
+## Cấu trúc
+
+| Tệp | Vai trò |
+|---|---|
+| `js/data.js` | Dữ liệu: địa điểm, nhân vật, nhiệm vụ, câu đố, cửa hàng. Thêm Trấn mới ở đây |
+| `js/state.js` | Tiến trình, thưởng, thành tựu, lưu vào localStorage |
+| `js/builder.js`, `js/bugs.js`, `js/village.js` | Hình 3D dựng từ khối cơ bản (chờ model thật) |
+| `js/minigames.js` | Khung mini-game và 3 trò: Giải đố, Lật hình, Nhảy lá sen |
+| `js/hud.js`, `css/style.css` | Giao diện HTML: HUD, joystick, nút chiêu, 6 bảng |
+| `js/main.js` | Vòng lặp, va chạm, kỹ năng, tương tác, thử thách Quan |
+| `js/selftest.js` | Tự kiểm: chơi hết bản dọc bằng mã |
+
+Three.js nạp từ CDN jsDelivr (bản 0.170.0), nên cần mạng khi chơi.
